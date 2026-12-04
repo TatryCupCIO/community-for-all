@@ -84,13 +84,24 @@ export function makeLiveDocumentHandler(options:Options){
   // Keep the lease if SMTP accepted but the acknowledgement failed.
   await rpc('cfa_live_finish_document',{p_booking:id,p_lock:claim.lock_token,p_success:true,p_error:null});
  }
+ const encodeURL=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ function decodeURL(value:string){if(!/^[A-Za-z0-9_-]+$/.test(value))fail('invalid_download');try{return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));}catch{fail('invalid_download')}}
+ async function downloadKey(){return crypto.subtle.importKey('raw',new TextEncoder().encode(service),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
+ async function makeDownload(id:string){const expires=Math.floor(Date.now()/1000)+120,payload=encodeURL(new TextEncoder().encode(JSON.stringify({booking:id,expires,nonce:crypto.randomUUID()}))),signature=await crypto.subtle.sign('HMAC',await downloadKey(),new TextEncoder().encode('CFA_PDF_DOWNLOAD_V1.'+payload));const url=new URL(base+'/functions/v1/cfa-live-documents');url.searchParams.set('download',payload+'.'+encodeURL(new Uint8Array(signature)));return {url:url.href,expires_at:new Date(expires*1000).toISOString()};}
+ async function readDownload(value:string){if(value.length>1024)fail('invalid_download');const parts=value.split('.');if(parts.length!==2)fail('invalid_download');if(!await crypto.subtle.verify('HMAC',await downloadKey(),decodeURL(parts[1]),new TextEncoder().encode('CFA_PDF_DOWNLOAD_V1.'+parts[0])))fail('invalid_download');let p:any;try{p=JSON.parse(new TextDecoder().decode(decodeURL(parts[0])))}catch{fail('invalid_download')}
+ const now=Math.floor(Date.now()/1000);if(!Number.isInteger(p?.expires)||p.expires<=now||p.expires>now+180||!UUID.test(p?.nonce||'')||!/^[1-9][0-9]{0,18}$/.test(p?.booking||''))fail('invalid_download');return p.booking as string;}
+ async function downloadPDF(id:string){let order=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!order)fail('not_found');let bytes=await document(order);const latest=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!latest)fail('not_found');if(latest.status!=='paid'&&order.status==='paid'){order=latest;order.status='cancelled';bytes=await document(order);}return {bytes,name:(String(order.ticket_code).replace(/[^A-Za-z0-9_-]/g,'').slice(0,100)||'CFA-vstupenka-'+id)+'.pdf'};}
  return async(req:Request)=>{
   const origin=req.headers.get('origin'),headers:Record<string,string>={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',
-   'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info'};
+   'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info'};
   if(origin===SITE||origin==='https://www.tatrycupcio.uk')headers['Access-Control-Allow-Origin']=origin;
   const reply=(code:number,data:any)=>new Response(JSON.stringify(data),{status:code,headers});
   if(origin&&origin!==SITE&&origin!=='https://www.tatrycupcio.uk')return reply(403,{error:'origin_not_allowed'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method==='GET'&&new URL(req.url).searchParams.has('download')){
+   try{if(!base||!service||!anon)fail('setup_required');const id=await readDownload(new URL(req.url).searchParams.get('download')||''),pdf=await downloadPDF(id);return new Response(new Uint8Array(pdf.bytes).buffer,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+pdf.name+'"'}});}
+   catch(e){const expired=e instanceof Error&&e.message==='invalid_download';return new Response('<!doctype html><html lang="sk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vstupenka / Ticket</title><body style="font-family:Arial;padding:24px"><h2>PDF sa nepodarilo otvoriť</h2><p>Vráťte sa do aplikácie a pripravte PDF znova. Odkaz môže byť neplatný alebo dočasne nedostupný.</p><h2>Could not open the PDF</h2><p>Return to the app and prepare the PDF again. The link may be invalid or temporarily unavailable.</p></body></html>',{status:expired?410:503,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});}
+  }
   if(req.method!=='POST')return reply(405,{error:'method_not_allowed'});
   try{
    if(!base||!service||!anon)fail('setup_required');
@@ -100,8 +111,9 @@ export function makeLiveDocumentHandler(options:Options){
     if(!UUID.test(body.token||''))fail('invalid_request');
     await deliver(id,body.token);return reply(200,{ok:true});
    }
-   if(!['status','pdf','preview'].includes(body.action))fail('invalid_request');
+   if(!['status','pdf','preview','download_link'].includes(body.action))fail('invalid_request');
    const {token}=await ownState(req,id);
+   if(body.action==='download_link')return reply(200,{ok:true,...await makeDownload(id)});
    if(body.action==='status'){
     await deliver(id);const state=await rpc('cfa_live_document_state',{p_booking:id},token);
     if(!state)fail('not_found');return reply(200,{ok:true,...state});
