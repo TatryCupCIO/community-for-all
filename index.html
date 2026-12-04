@@ -8771,7 +8771,9 @@ if (typeof window.AndroidFirebase?.postMessage === 'function') {
 <script>
 /* ===== FINAL START ===== */
 
+window.CFAStartupComplete = false;
 (async function () {
+  try {
 
   await refreshCurrentUser();
 
@@ -8794,6 +8796,10 @@ if (typeof window.AndroidFirebase?.postMessage === 'function') {
     showHome();
   }
 
+  } finally {
+    window.CFAStartupComplete = true;
+    window.dispatchEvent(new Event('cfa-startup-ready'));
+  }
 })();
 </script>
 
@@ -9443,7 +9449,7 @@ function cfaValidateChildAgeFields(row) {
 <script src="chat-experience.js?v=20261121-chat-5"></script>
 <script src="photo-tools.js?v=20261122-albums-13"></script>
 <script src="notification-target.js?v=20261126-click-1"></script>
-<script src="navigation-notifications.js?v=20261126-click-1"></script>
+<script src="navigation-notifications.js?v=20261204-startup-1"></script>
 <script src="header-accessibility.js?v=20261121-header-10"></script>
 <script src="cfa-rewards.js?v=20261126-rewards-audit-2"></script>
 <script src="loyalty-treasure.js?v=20261126-rewards-1"></script>
