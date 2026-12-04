@@ -1,3 +1,4 @@
+import QRCode from 'npm:qrcode@1.5.4';
 import { PDFDocument, rgb, degrees } from 'npm:pdf-lib@1.17.1';
 import fontkit from 'npm:@pdf-lib/fontkit@1.1.1';
 
@@ -83,12 +84,16 @@ export function createLiveEmail(order:any):{subject:string;text:string}{
  'AMOUNT PAID / UHRADENÉ: '+amount(s.total),
  Number(s.total)===0?'No card charge was made. / Z karty nebola stiahnutá žiadna suma.':'',
  'The ticket is valid only while the booking remains confirmed. / Vstupenka platí iba pri potvrdenej, nezrušenej rezervácii.',
+ 'Cancellation requests: reservations@tatrycupcio.uk. Only the organiser can cancel a booking. / Žiadosti o storno: reservations@tatrycupcio.uk. Rezerváciu môže zrušiť iba organizátor.',
  'Tatry Cup Community Organisation CIO | Charity 1216952 | app@tatrycupcio.uk'
  ].filter(Boolean).join('\n\n')};
 }
 export async function createLiveTicket(order:any,assets:TicketAssets):Promise<Uint8Array>{
-  if(order.status!=='paid'||order.currency!=='GBP'||order.snapshot?.environment!=='live')throw new Error('ticket_not_paid');
+  if(!['paid','cancelled'].includes(order.status)||order.currency!=='GBP'||order.snapshot?.environment!=='live')throw new Error('ticket_not_paid');
+  const cancelled=order.status==='cancelled';
   const s=order.snapshot,e=s.event,doc=await PDFDocument.create();doc.registerFontkit(fontkit);
+  const verifyURL='https://tatrycupcio.uk/?cfa-ticket='+encodeURIComponent(order.ticket_code);
+  const qr=await doc.embedPng(await QRCode.toDataURL(verifyURL,{errorCorrectionLevel:'M',margin:1,width:240}));
   const regular=await doc.embedFont(assets.regular,{subset:true}),bold=await doc.embedFont(assets.bold,{subset:true});
   const logo=await doc.embedPng(assets.logo);let eventLogo:any=null;
   if(assets.eventLogo){try{eventLogo=await doc.embedPng(assets.eventLogo)}catch{eventLogo=await doc.embedJpg(assets.eventLogo)}}
@@ -138,6 +143,8 @@ export async function createLiveTicket(order:any,assets:TicketAssets):Promise<Ui
     text('CONFIRMED BOOKING',861,278,10,bold,white);text('POTVRDENÁ REZERVÁCIA',861,262,10,bold,white);
     text('RESERVATION / REZERVÁCIA',861,222,9,bold,white);
     wrap(order.ticket_code,bold,10,168).forEach((l,i)=>text(l,861,201-i*15,10,bold,white));
+    page.drawImage(qr,{x:869,y:114,width:64,height:64});
+    text('OVERIŤ PLATNOSŤ',940,155,7,bold,white);text('CHECK VALIDITY',940,142,7,bold,white);
     text('Total / Celkom',861,100,9,regular,white);text(money(s.total),861,80,13,bold,white);
     text('Currency / Mena: GBP',861,54,8,regular,white);
     if(order.paid_at)text(new Date(order.paid_at).toLocaleString('en-GB',{timeZone:'Europe/London',dateStyle:'short',timeStyle:'short'}),861,32,8,regular,white);
@@ -202,6 +209,12 @@ export async function createLiveTicket(order:any,assets:TicketAssets):Promise<Ui
     text('Valid with an active booking. / Platí s aktívnou, nezrušenou rezerváciou.',28,24,8,bold);
     text('Tatry Cup Community Organisation CIO | Charity 1216952 | app@tatrycupcio.uk',28,10,7,regular,muted);
     text(`${i+1} / ${pages.length}`,794,10,8,bold,muted);
+    if(cancelled){
+      p.drawRectangle({x:0,y:196,width:1050,height:85,color:rgb(.72,.05,.08),opacity:.98});
+      const label='ZRUŠENÉ / CANCELLED',size=48;
+      p.drawText(label,{x:(1050-bold.widthOfTextAtSize(label,size))/2,y:218,size,font:bold,color:rgb(1,1,1)});
+    }
+
   });
   doc.setTitle('EVENT TICKET / VSTUPENKA - '+titles[0]);doc.setAuthor('Tatry Cup Community Organisation CIO');doc.setSubject(order.ticket_code);doc.setCreator('Community For All');return doc.save();
 }

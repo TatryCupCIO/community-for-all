@@ -2729,6 +2729,10 @@ showBookings =
       target.appendChild(
         card
       );
+      card.dataset.cfaBookingId = String(booking.id);
+      card.cfaBookingRecord = booking;
+      window.CFAReservationManagement?.attach(card, booking);
+
     }
 
 

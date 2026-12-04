@@ -1,3 +1,4 @@
+import QRCode from 'npm:qrcode@1.5.4';
 // Confirmed live zero-value bookings only. The database remains authoritative.
 import nodemailer from 'npm:nodemailer@9.1.1';
 import { Buffer } from 'node:buffer';
@@ -73,7 +74,7 @@ export function makeLiveDocumentHandler(options:Options){
     await rpc('cfa_live_finish_document',{p_booking:id,p_lock:claim.lock_token,p_success:false,p_error:'booking_no_longer_valid'});return;
    }
    const email=createLiveEmail(order);
-   const sent=await mailTransport().sendMail({from:env('CFA_MAIL_FROM'),to:order.recipient,replyTo:'app@tatrycupcio.uk',
+   const sent=await mailTransport().sendMail({from:env('CFA_MAIL_FROM'),to:order.recipient,replyTo:'reservations@tatrycupcio.uk',
     subject:email.subject,text:email.text,messageId:'<cfa-live-booking-'+id+'@tatrycupcio.uk>',disableFileAccess:true,disableUrlAccess:true,
     attachments:[{filename:order.ticket_code+'.pdf',content:Buffer.from(bytes),contentType:'application/pdf'}]});
    if(!sent.accepted?.length)fail('smtp_not_accepted');
@@ -100,16 +101,17 @@ export function makeLiveDocumentHandler(options:Options){
     if(!UUID.test(body.token||''))fail('invalid_request');
     await deliver(id,body.token);return reply(200,{ok:true});
    }
-   if(!['status','pdf'].includes(body.action))fail('invalid_request');
+   if(!['status','pdf','preview'].includes(body.action))fail('invalid_request');
    const {token}=await ownState(req,id);
    if(body.action==='status'){
     await deliver(id);const state=await rpc('cfa_live_document_state',{p_booking:id},token);
     if(!state)fail('not_found');return reply(200,{ok:true,...state});
    }
-   const order=await rpc('cfa_live_pdf_document',{p_booking:id});if(!order)fail('not_found');
-   const bytes=await document(order);
-   // Cancellation may have happened while rendering.
-   await ownState(req,id);
+   let order=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!order)fail('not_found');
+   if(body.action==='preview'){const qr=await QRCode.toDataURL(SITE+'/?cfa-ticket='+encodeURIComponent(order.ticket_code),{errorCorrectionLevel:'M',margin:2,width:240});const latest=await ownState(req,id);return reply(200,{ok:true,ticket_code:order.ticket_code,status:latest.state.cancelled?'cancelled':order.status,snapshot:order.snapshot,qr});}
+   let bytes=await document(order);
+   const latest=await ownState(req,id);
+   if(latest.state.cancelled&&order.status!=='cancelled'){order=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!order)fail('not_found');order.status='cancelled';bytes=await document(order);}
    return new Response(new Uint8Array(bytes).buffer,{headers:{...headers,'Content-Type':'application/pdf',
     'Content-Disposition':'attachment; filename="'+order.ticket_code+'.pdf"'}});
   }catch(e){const msg=e instanceof Error?e.message:'';const code=['sign_in_required','not_found','invalid_request','setup_required','smtp_configuration','pdf_assets_unavailable'].includes(msg)?msg:'operation_failed';
