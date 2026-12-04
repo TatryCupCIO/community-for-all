@@ -5841,7 +5841,7 @@ supabaseClient.auth
   );
 </script>
 
-<script src="extensions.js?v=20261204-reservations-1"></script>
+<script src="extensions.js?v=20261204-reservations-noqr-2"></script>
 <script src="chat.js?v=20261127-safety-1"></script>
 
 <script>
@@ -8791,11 +8791,7 @@ if (typeof window.AndroidFirebase?.postMessage === 'function') {
     'true'
   ) {
 
-    if (new URL(location.href).searchParams.has('cfa-ticket')) {
-      window.CFAReservationManagement?.verify();
-    } else {
-      showHome();
-    }
+    showHome();
   }
 
 })();
@@ -9460,10 +9456,10 @@ function cfaValidateChildAgeFields(row) {
 <script src="cfa-safety.js?v=20261127-checkout-1"></script>
 <script src="cfa-chat-groups.js?v=20261127-groups-2"></script>
 <script src="cfa-checkout-improvements.js?v=20261127-checkout-1"></script>
-<script src="cfa-live-documents.js?v=20261204-reservations-1"></script>
-<script src="cfa-finance.js?v=20261204-reservations-1"></script>
-<script src="cfa-live-checkout.js?v=20261204-reservations-4"></script>
+<script src="cfa-live-documents.js?v=20261204-reservations-noqr-2"></script>
+<script src="cfa-finance.js?v=20261204-reservations-noqr-2"></script>
+<script src="cfa-live-checkout.js?v=20261204-reservations-noqr-5"></script>
 <script src="cfa-donations.js?v=20261204-donations-1"></script>
-<script src="cfa-reservations.js?v=20261204-reservations-1"></script>
+<script src="cfa-reservations.js?v=20261204-reservations-noqr-2"></script>
 </body>
   </html>

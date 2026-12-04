@@ -1,4 +1,3 @@
-import QRCode from 'npm:qrcode@1.5.4';
 // Confirmed live zero-value bookings only. The database remains authoritative.
 import nodemailer from 'npm:nodemailer@9.1.1';
 import { Buffer } from 'node:buffer';
@@ -108,7 +107,7 @@ export function makeLiveDocumentHandler(options:Options){
     if(!state)fail('not_found');return reply(200,{ok:true,...state});
    }
    let order=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!order)fail('not_found');
-   if(body.action==='preview'){const qr=await QRCode.toDataURL(SITE+'/?cfa-ticket='+encodeURIComponent(order.ticket_code),{errorCorrectionLevel:'M',margin:2,width:240});const latest=await ownState(req,id);return reply(200,{ok:true,ticket_code:order.ticket_code,status:latest.state.cancelled?'cancelled':order.status,snapshot:order.snapshot,qr});}
+   if(body.action==='preview'){const latest=await ownState(req,id);return reply(200,{ok:true,ticket_code:order.ticket_code,status:latest.state.cancelled?'cancelled':order.status,snapshot:order.snapshot});}
    let bytes=await document(order);
    const latest=await ownState(req,id);
    if(latest.state.cancelled&&order.status!=='cancelled'){order=await rpc('cfa_live_history_pdf_document',{p_booking:id});if(!order)fail('not_found');order.status='cancelled';bytes=await document(order);}
