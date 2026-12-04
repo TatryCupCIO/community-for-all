@@ -234,3 +234,16 @@ Source: https://github.com/google/material-design-icons
    See the License for the specific language governing permissions and
    limitations under the License.
 */
+
+/* Payment-return handoff is a user action, never a transfer of browser authentication. */
+(function(){
+'use strict';
+if(document.getElementById('cfaPaymentAppReturn')||!/Android/i.test(navigator.userAgent)||window.AndroidFirebase)return;
+const u=new URL(location.href),keys=['cfa-donation','cfa-live'].filter(k=>u.searchParams.has(k));
+if(keys.length!==1)return;const key=keys[0],values=u.searchParams.getAll(key),id=values[0];
+if(values.length!==1||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id||''))return;
+const panel=document.createElement('section'),p=document.createElement('p'),link=document.createElement('a');panel.id='cfaPaymentAppReturn';panel.className='card';panel.style.cssText='margin:12px;padding:14px;border:1px solid #087c83;border-radius:12px;background:#f0fbf6;color:#164d46';
+link.href='intent://tatrycupcio.uk/?'+key+'='+encodeURIComponent(id)+'#Intent;scheme=https;package=uk.tatrycupcio.communityforall;end';link.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;background:#087c83;color:white;border-radius:8px;font-weight:700;text-decoration:none';
+function labels(){const en=typeof currentLanguage!=='undefined'&&currentLanguage==='en';p.textContent=en?'If you paid from the Android app, return to it to check the payment using your app account. Do not pay again.':'Ak ste platili z Android aplikácie, vráťte sa do nej a overte platbu pod svojím účtom. Neplaťte znova.';link.textContent=en?'Open the app':'Otvoriť aplikáciu';}
+panel.append(p,link);const header=document.getElementById('cfaApprovedHeader');if(header)header.after(panel);else document.body.prepend(panel);const old=window.setLanguage;if(typeof old==='function')window.setLanguage=function(){const result=old.apply(this,arguments);labels();return result;};labels();
+})();
