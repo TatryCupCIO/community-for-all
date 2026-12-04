@@ -75,6 +75,7 @@ function decorateCart(){
  if(zero){b.disabled=false;b.textContent=enabled&&current()?tr('Skúšobne potvrdiť rezerváciu za £0','Confirm test booking for £0'):tr('Potvrdiť rezerváciu za £0','Confirm booking for £0');b.onclick=()=>window.CFACheckoutImprovements?.confirmZero(enabled&&current());return;}
  b.disabled=!can;b.textContent=can?tr('Skúšobne zaplatiť celú rezerváciu','Test full booking payment'):tr('Prejsť k platbe – čoskoro','Proceed to checkout – coming soon');
  b.onclick=can?begin:null;
+ if(!can)window.CFALiveCheckout?.decorateCart();
 }
 function tag(){
  let label=$('cfaSandboxChestTag');

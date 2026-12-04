@@ -1163,21 +1163,25 @@
       >
 
       <label id="donorNameLabel"></label>
-      <input id="donorName">
+      <input id="donorName" maxlength="100">
+      <label><input type="checkbox" id="donorAnonymous"><span id="donorAnonymousLabel">Zobraziť ako anonymný darca</span></label>
 
       <label id="donorEmailLabel"></label>
       <input
         type="email"
         id="donorEmail"
+        required
+        maxlength="254"
       >
 
       <label id="donationMessageLabel"></label>
-      <textarea id="donationMessage"></textarea>
+      <textarea id="donationMessage" maxlength="1000"></textarea>
+      <p class="small" id="donationPrivacy"></p>
 
       <button
         class="submit-btn"
         id="donateSubmitBtn"
-        onclick="donationNotReady()"
+        onclick="window.CFADonations?.begin()"
       ></button>
 
       <div
@@ -4776,7 +4780,7 @@ async function showBookings() {
 
     el('bookingsContent')
       .appendChild(c);
-    if (b.payment_status === 'paid' && ['confirmed','completed'].includes(b.status) && Number(b.total_amount) === 0) {
+    if (b.payment_status === 'paid' && ['confirmed','completed'].includes(b.status)) {
       window.CFALiveDocuments?.attach(c, b.id);
     }
   }
@@ -4837,19 +4841,29 @@ function donationNotReady() {
   );
 }
 
-async function loadPublicDonations() {
+async function loadPublicDonations(offset = 0) {
 
   const {
-    data
+    data, error
   } =
     await supabaseClient.rpc(
-      'get_public_donations'
+      'cfa_public_donations', { p_offset: offset }
     );
 
-  el('publicDonations')
-    .innerHTML = '';
+  const host = el('publicDonations');
+  host.querySelector('[data-donations-more]')?.remove();
+  if (!offset) host.replaceChildren();
+  if (error) {
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = T('Zoznam sa nepodarilo načítať. Skúsiť znova','Could not load donations. Try again');
+    retry.onclick = () => loadPublicDonations(offset);
+    host.append(retry);
+    return;
+  }
 
   if (!data?.length) {
+    if (offset) return;
 
     el('publicDonations').innerHTML =
       `<div class="small">${
@@ -4871,12 +4885,32 @@ async function loadPublicDonations() {
       x.className =
         'donation-row';
 
-      x.innerHTML =
-        `<b>${escapeHtml(d.donor_name)}</b> <span class="donation-amount">${money(d.amount)}</span>`;
+      const name = document.createElement('b');
+      name.textContent = d.anonymous ? T('Anonymný darca','Anonymous donor') : d.donor_name;
+      const amount = document.createElement('span');
+      amount.className = 'donation-amount';
+      amount.textContent = money(d.amount);
+      x.append(name, document.createTextNode(' '), amount);
+      if (d.message) {
+        const message = document.createElement('p');
+        message.textContent = d.message;
+        message.style.whiteSpace = 'pre-wrap';
+        x.append(message);
+      }
 
       el('publicDonations')
         .appendChild(x);
     });
+  if (data.length === 50) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'secondary-btn';
+    more.dataset.donationsMore = '';
+    more.textContent = T('Zobraziť ďalších darcov','Show more donors');
+    more.onclick = () => { more.disabled = true; loadPublicDonations(offset + data.length); };
+    host.append(more);
+  }
+
 }
 
 /* ===== AUTH ===== */
@@ -5437,8 +5471,8 @@ function setLanguage(lang) {
 
   setText(
     'donorNameLabel',
-    'Meno darcu',
-    'Donor name'
+    'Verejné meno darcu',
+    'Public donor name'
   );
 
   setText(
@@ -5449,8 +5483,8 @@ function setLanguage(lang) {
 
   setText(
     'donationMessageLabel',
-    'Odkaz pre nás',
-    'Message for us'
+    'Verejný odkaz pre nás (nepovinné)',
+    'Public message for us (optional)'
   );
 
   setText(
@@ -5461,8 +5495,8 @@ function setLanguage(lang) {
 
   setText(
     'donationNotice',
-    'Online platba bude sprístupnená po pripojení zabezpečeného platobného systému.',
-    'Online donations will be available once a secure payment system has been connected.'
+    'Potvrdenie s poďakovaním pošleme na zadaný e-mail po prijatí daru.',
+    'We will email your receipt and thank-you after receiving your donation.'
   );
 
   setText(
@@ -9416,12 +9450,14 @@ function cfaValidateChildAgeFields(row) {
 <script src="legal-registration.js?v=20261122-legal-2"></script>
 <script src="quick-chat.js?v=20261127-compact-chat"></script>
 <script src="square-check.js?v=20261126-check-1"></script>
-<script src="cfa-booking-sandbox.js?v=20261127-mode-2"></script>
+<script src="cfa-booking-sandbox.js?v=20261204-live-checkout-1"></script>
 <script src="cfa-safety-policy.js?v=20261127-safety-1"></script>
 <script src="cfa-safety.js?v=20261127-checkout-1"></script>
 <script src="cfa-chat-groups.js?v=20261127-groups-2"></script>
 <script src="cfa-checkout-improvements.js?v=20261127-checkout-1"></script>
 <script src="cfa-live-documents.js?v=20261127-live-documents-1"></script>
-<script src="cfa-finance.js?v=20261127-finance-1"></script>
+<script src="cfa-finance.js?v=20261204-live-checkout-1"></script>
+<script src="cfa-live-checkout.js?v=20261204-live-checkout-2"></script>
+<script src="cfa-donations.js?v=20261204-donations-1"></script>
 </body>
   </html>
