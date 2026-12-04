@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.tatrycupcio.communityforall",
+      "sha256_cert_fingerprints": [
+        "50:CC:03:4C:A2:81:90:9D:D3:A5:B1:CE:8F:E6:F5:79:81:28:25:3D:8D:23:6C:19:3F:0F:52:2E:78:74:C7:1D"
+      ]
+    }
+  }
+]
