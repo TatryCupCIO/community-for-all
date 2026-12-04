@@ -64,6 +64,31 @@ public class MainActivity extends Activity {
                 && uri.getPort() == -1;
     }
 
+    // Only a canonical reference can cross from an external browser into this WebView.
+    // No browser cookies, access tokens, payment result or role is accepted from a URL.
+    private String paymentReturnUrl(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
+        Uri uri = intent.getData();
+        if (uri == null || uri.isOpaque() || uri.getUserInfo() != null
+                || !"tatrycupcio.uk".equalsIgnoreCase(uri.getHost())
+                || !("https".equalsIgnoreCase(uri.getScheme())
+                     || "http".equalsIgnoreCase(uri.getScheme()))
+                || (uri.getPort() != -1 && uri.getPort() != 443)
+                || !("/".equals(uri.getPath()) || "".equals(uri.getPath()))) return null;
+        try {
+            String key = null;
+            if (uri.getQueryParameterNames().contains("cfa-donation")) key = "cfa-donation";
+            if (uri.getQueryParameterNames().contains("cfa-live")) {
+                if (key != null) return null;
+                key = "cfa-live";
+            }
+            if (key == null || uri.getQueryParameters(key).size() != 1) return null;
+            String id = uri.getQueryParameter(key);
+            if (id == null || !id.matches("(?i)^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$")) return null;
+            return APP_URL + "?" + key + "=" + Uri.encode(id);
+        } catch (RuntimeException ignored) { return null; }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -248,7 +273,10 @@ public class MainActivity extends Activity {
         pendingNativeNotification = savedInstanceState == null ? null : savedInstanceState.getString("cfa_pending_notification");
         String initialNotification = savedInstanceState == null ? notificationPayload(getIntent()) : null;
         if (pendingNativeNotification == null) pendingNativeNotification = initialNotification;
-        String startUrl = pendingNativeNotification == null ? APP_URL : APP_URL + "#cfa_notice=" + Uri.encode(pendingNativeNotification);
+        String paymentReturn = paymentReturnUrl(getIntent());
+        String startUrl = paymentReturn != null ? paymentReturn
+                : pendingNativeNotification == null ? APP_URL
+                : APP_URL + "#cfa_notice=" + Uri.encode(pendingNativeNotification);
         // The page consumes the cold-start hash after authentication is restored.
         pendingNativeNotification = null;
         webView.loadUrl(startUrl);
@@ -277,6 +305,13 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        String paymentReturn = paymentReturnUrl(intent);
+        if (paymentReturn != null && webView != null) {
+            pendingNativeNotification = null;
+            notificationPageReady = false;
+            webView.loadUrl(paymentReturn);
+            return;
+        }
         String payload = notificationPayload(intent);
         if (payload != null) {
             pendingNativeNotification = payload;
