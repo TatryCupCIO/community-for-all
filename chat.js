@@ -1,3 +1,193 @@
+/* Bounded chat history. Requests always use the signed-in client and existing RLS. */
+const CFAChatHistory = (() => {
+  const pageSize = 50;
+  const states = new Map();
+  const userId = () => currentUser?.id || null;
+  const scope = kind => kind === 'private' ? String(privateChatConversationId || '') : 'community';
+  const isOpen = kind => kind === 'private' ? privateChatOpen : communityChatOpen;
+  const boxFor = kind => document.getElementById(kind === 'private' ? 'privateChatMessages' : 'chatMessages');
+  const valid = state => states.get(state.kind) === state && state.user === userId() && state.scope === scope(state.kind) && isOpen(state.kind) && boxFor(state.kind) === state.box;
+  function invalidate(kind) {
+    const state = states.get(kind);
+    state?.box?.removeAttribute('data-cfa-history-prepending');
+    states.delete(kind);
+  }
+  async function profiles(ids) {
+    const unique = [...new Set(ids.filter(Boolean))];
+    const result = new Map();
+    for (let start = 0; start < unique.length; start += 100) {
+      const {data, error} = await supabaseClient.from('user_profiles')
+        .select('user_id,display_name,avatar_url').in('user_id', unique.slice(start, start + 100));
+      if (!error) for (const p of data || []) result.set(p.user_id, p);
+    }
+    return result;
+  }
+  function historyButton(state, failed = false) {
+    if (!valid(state)) return;
+    let button = state.box.querySelector('.cfa-chat-history-more');
+    if (!state.more && !failed) { button?.remove(); return; }
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button'; button.className = 'cfa-chat-history-more';
+      button.style.cssText = 'display:block;margin:8px auto;padding:10px 16px;min-height:44px;border:1px solid #91c6ba;border-radius:10px;background:#e2f4ed;color:#164c48;font:inherit;cursor:pointer;';
+      button.onclick = () => load(state.kind, true);
+      state.box.prepend(button);
+    }
+    button.disabled = state.busy;
+    button.textContent = state.busy ? T('Načítavam…', 'Loading…') : failed
+      ? T('Skúsiť načítať správy znova', 'Retry loading messages')
+      : T('Načítať staršie správy', 'Load older messages');
+  }
+  async function receipts(state, messages) {
+    const own = messages.filter(m => m.sender_id === state.user).map(m => m.id);
+    if (!own.length || !valid(state)) return;
+    const rows = [];
+    for (let start = 0;; start += 1000) {
+      const {data, error} = await supabaseClient.from('private_message_reads')
+        .select('message_id,user_id,read_at').in('message_id', own).neq('user_id', state.user)
+        .order('message_id').order('user_id').range(start, start + 999);
+      if (error || !valid(state)) return;
+      rows.push(...(data || []));
+      if ((data || []).length < 1000) break;
+    }
+    const readers = await profiles(rows.map(r => r.user_id));
+    if (!valid(state)) return;
+    for (const id of own) {
+      const receipt = document.getElementById('private-message-' + id)?.querySelector('.private-read-receipt');
+      if (!receipt) continue;
+      const seen = [...new Set(rows.filter(r => String(r.message_id) === String(id)).map(r => r.user_id))];
+      receipt.textContent = seen.length ? T('Prečítali: ', 'Read by: ') + seen.map(id => readers.get(id)?.display_name || T('Používateľ', 'User')).join(', ') : T('Odoslané', 'Sent');
+    }
+  }
+  async function load(kind, older = false) {
+    const box = boxFor(kind), user = userId();
+    if (!box || !user || !isOpen(kind) || !scope(kind)) return false;
+    let state = states.get(kind);
+    if (older) {
+      if (!state || !valid(state) || state.busy) return false;
+    } else {
+      invalidate(kind);
+      state = {kind, box, user, scope: scope(kind), cursor: null, more: true, busy: false, initialized: false};
+      states.set(kind, state);
+      delete box.dataset.cfaHistoryBrowsing;
+      box.innerHTML = '<div class="loading"></div>';
+      box.firstChild.textContent = T('Načítavam správy...', 'Loading messages...');
+    }
+    if (!box.dataset.cfaHistoryScrollBound) {
+      box.dataset.cfaHistoryScrollBound = 'true';
+      box.addEventListener('scroll', () => { if (!box.dataset.cfaHistoryPrepending && box.scrollHeight - box.scrollTop - box.clientHeight < 60) delete box.dataset.cfaHistoryBrowsing; }, {passive: true});
+    }
+    state.busy = true; historyButton(state);
+    const initial = !state.initialized;
+    const anchor = older ? [...box.children].find(n => n.dataset.createdAt) : null;
+    const top = anchor?.getBoundingClientRect().top;
+    const scroll = box.scrollTop;
+    if (older) { box.dataset.cfaHistoryPrepending = 'true'; box.dataset.cfaHistoryBrowsing = 'true'; }
+    try {
+      let query = supabaseClient.from(kind === 'private' ? 'private_messages' : 'chat_messages').select('*');
+      if (kind === 'private') query = query.eq('conversation_id', state.scope);
+      else query = query.gte('created_at', new Date(Date.now() - 30 * 86400000).toISOString());
+      if (state.cursor) {
+        const {created_at: time, id} = state.cursor;
+        // Both values originate in typed database columns; reject malformed filter syntax.
+        if (!/^\d{4}-\d\d-\d\dT[0-9:.+Z-]+$/.test(time) || !/^\d+$/.test(String(id))) throw Error('invalid_history_cursor');
+        query = query.or('created_at.lt.' + time + ',and(created_at.eq.' + time + ',id.lt.' + id + ')');
+      }
+      const {data, error} = await query.order('created_at', {ascending: false}).order('id', {ascending: false}).limit(pageSize + 1);
+      if (!valid(state)) return false;
+      if (error) throw error;
+      const rows = (data || []).slice(0, pageSize);
+      const people = await profiles(rows.map(m => kind === 'private' ? m.sender_id : m.user_id));
+      if (!valid(state)) return false;
+      if (initial) box.querySelectorAll('.loading').forEach(node => node.remove());
+      const existing = initial ? [] : [...box.children];
+      const added = [];
+      // Render text immediately; signed photo URLs and read receipts load separately.
+      for (const message of [...rows].reverse()) {
+        if (!valid(state)) return false;
+        const id = (kind === 'private' ? 'private-message-' : 'chat-message-') + message.id;
+        const existed = document.getElementById(id);
+        const profile = people.get(kind === 'private' ? message.sender_id : message.user_id);
+        message.sender_avatar_url = profile?.avatar_url || null;
+        if (kind === 'private') {
+          message.sender_name = profile?.display_name || T('Používateľ', 'User');
+          await renderPrivateChatMessage(message, {skipReceipt: true});
+        } else renderCommunityChatMessage(message);
+        const node = document.getElementById(id);
+        if (!existed && node) added.push(node);
+      }
+      if (!valid(state)) return false;
+      if (older) {
+        const fragment = document.createDocumentFragment();
+        added.forEach(node => fragment.append(node));
+        const first = existing.find(n => n.isConnected && !n.classList.contains('cfa-chat-history-more'));
+        box.insertBefore(fragment, first || null);
+      }
+      if (initial) {
+        const nodes = [...box.children].filter(n => n.dataset.createdAt);
+        nodes.sort((a, b) => (Date.parse(a.dataset.createdAt) - Date.parse(b.dataset.createdAt)) || (BigInt(a.id.split('-').pop()) < BigInt(b.id.split('-').pop()) ? -1 : 1));
+        nodes.forEach(node => box.append(node));
+      }
+      state.initialized = true;
+      state.more = (data || []).length > pageSize;
+      if (rows.length) state.cursor = rows[rows.length - 1];
+      state.busy = false; historyButton(state);
+      if (older) {
+        if (anchor?.isConnected) box.scrollTop = scroll + anchor.getBoundingClientRect().top - top;
+        else box.scrollTop = scroll;
+      } else if (kind === 'private') scrollPrivateChatToBottom();
+      else scrollCommunityChatToBottom();
+      if (kind === 'private') {
+        void receipts(state, rows).catch(() => {});
+        if (initial) void loadPrivateConversationEvents().catch(() => {});
+      } else if (older) {
+        void markAllCommunityChatMessagesRead().catch(() => {});
+        void refreshCommunityChatReadReceipts().catch(() => {});
+      }
+      return true;
+    } catch (error) {
+      if (!valid(state)) return false;
+      if (initial) {
+        box.replaceChildren();
+        const note = document.createElement('div'); note.className = 'loading';
+        note.textContent = T('Správy sa nepodarilo načítať.', 'Messages could not be loaded.'); box.append(note);
+      }
+      state.busy = false; historyButton(state, true);
+      return false;
+    } finally {
+      if (valid(state)) {
+        state.busy = false;
+        // Let mutation observers see the prepend flag before allowing automatic scrolling.
+        queueMicrotask(() => { if (valid(state)) box.removeAttribute('data-cfa-history-prepending'); });
+      }
+    }
+  }
+  supabaseClient.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_OUT' || [...states.values()].some(s => s.user !== userId())) {
+      communityChatOpenSequence++; communityChatOpen = false;
+      if (typeof privateChatOpenSequence !== 'undefined') { privateChatOpenSequence++; privateChatOpen = false; }
+      for (const kind of ['private', 'community']) { const box = boxFor(kind); invalidate(kind); box?.replaceChildren(); }
+    }
+  });
+  async function ensureMessage(kind, id) {
+    const state = states.get(kind);
+    if (!state || !valid(state) || !/^\d+$/.test(String(id))) return false;
+    const prefix = kind === 'private' ? 'private-message-' : 'chat-message-';
+    if (document.getElementById(prefix + id)) return true;
+    // Avoid scanning history for an inaccessible/deleted or expired notification target.
+    const {data, error} = await supabaseClient.from(kind === 'private' ? 'private_messages' : 'chat_messages')
+      .select(kind === 'private' ? 'id,conversation_id,created_at' : 'id,created_at').eq('id', id).maybeSingle();
+    if (!valid(state) || error || !data || (kind === 'private' && String(data.conversation_id) !== state.scope)) return false;
+    if (kind === 'community' && Date.parse(data.created_at) < Date.now() - 30 * 86400000) return false;
+    while (valid(state) && state.more && !state.busy) {
+      if (!await load(kind, true)) return false;
+      if (document.getElementById(prefix + id)) return true;
+    }
+    return false;
+  }
+  return {load, invalidate, ensureMessage};
+})();
+
 
 // COMMUNITY FOR ALL — CHAT.JS
 // Part 1 of 2
@@ -5,6 +195,7 @@
 let communityChatChannel = null;
 let communityChatReadsChannel = null;
 let communityChatOpen = false;
+let communityChatOpenSequence = 0;
 let chatNotificationsEnabled = true;
 let pendingCommunityChatPhoto = null;
 let pendingCommunityChatPreviewUrl = null;
@@ -18,15 +209,19 @@ async function openCommunityChat() {
     return;
   }
 
+  const user = currentUser.id;
+  const opening = ++communityChatOpenSequence;
+  const active = () => currentUser?.id === user && opening === communityChatOpenSequence && communityChatOpen;
+
   if (!communityChatOpen) {
     history.pushState({ communityChat: true }, '', location.href);
   }
   communityChatOpen = true;
 
-  await supabaseClient.from('user_profiles').update({
+  void supabaseClient.from('user_profiles').update({
     presence_status: 'online',
     last_active_at: new Date().toISOString()
-  }).eq('user_id', currentUser.id);
+  }).eq('user_id', user).then(() => {}, () => {});
 
   const container = document.querySelector('.container');
   const chatPage = document.getElementById('chatPage');
@@ -37,17 +232,17 @@ async function openCommunityChat() {
   if (dot) dot.style.display = 'none';
 
   setChatLanguage();
-  await ensureChatSettings();
-  await loadCommunityChat();
-  await markAllCommunityChatMessagesRead();
-  await markCommunityChatSeen();
+  void ensureChatSettings().catch(() => {});
+  const loaded = await loadCommunityChat();
+  if (!active() || !loaded) return;
+  void markAllCommunityChatMessagesRead().catch(() => {});
+  void markCommunityChatSeen().catch(() => {});
 
   subscribeCommunityChat();
   subscribeCommunityChatReads();
 
-  await refreshCommunityChatUnreadDot();
-  await refreshCommunityChatReadReceipts();
-  setTimeout(refreshCommunityChatReadReceipts, 300);
+  void refreshCommunityChatUnreadDot().catch(() => {});
+  void refreshCommunityChatReadReceipts().catch(() => {});
 }
 
 function closeCommunityChat() {
@@ -60,6 +255,9 @@ function closeCommunityChat() {
 
 async function closeCommunityChatView() {
   communityChatOpen = false;
+  communityChatOpenSequence++;
+  CFAChatHistory.invalidate('community');
+  const closing = communityChatOpenSequence;
 
   if (currentUser) {
     await supabaseClient.from('user_profiles').update({
@@ -68,6 +266,7 @@ async function closeCommunityChatView() {
     }).eq('user_id', currentUser.id);
   }
 
+  if (closing !== communityChatOpenSequence) return;
   clearPendingCommunityChatPhoto();
 
   const chatPage = document.getElementById('chatPage');
@@ -196,43 +395,7 @@ function formatCommunityChatDate(value) {
 }
 
 async function loadCommunityChat() {
-  const box = document.getElementById('chatMessages');
-  if (!box) return;
-
-  box.innerHTML = '<div class="loading">' +
-    T('Načítavam správy...', 'Loading messages...') + '</div>';
-
-  const since = new Date(
-    Date.now() - 30 * 24 * 60 * 60 * 1000
-  ).toISOString();
-
-  const { data, error } = await supabaseClient
-    .from('chat_messages')
-    .select('*')
-    .gte('created_at', since)
-    .order('created_at', { ascending: true });
-
-  box.innerHTML = '';
-
-  if (error) {
-    box.innerHTML = '<div class="loading">' +
-      T('Správy sa nepodarilo načítať.',
-        'Messages could not be loaded.') + '</div>';
-    return;
-  }
-
-  for (const message of data || []) {
-    const { data: senderProfile } = await supabaseClient
-      .from('user_profiles')
-      .select('display_name,avatar_url')
-      .eq('user_id', message.user_id)
-      .maybeSingle();
-
-    message.sender_avatar_url = senderProfile?.avatar_url || null;
-    renderCommunityChatMessage(message);
-  }
-
-  scrollCommunityChatToBottom();
+  return CFAChatHistory.load('community');
 }
 
 function renderCommunityChatMessage(message) {
@@ -802,34 +965,22 @@ async function refreshCommunityChatUnreadDot() {
 }
 
 async function markAllCommunityChatMessagesRead() {
-  if (!currentUser || !communityChatOpen) return;
-
-  const since = new Date(
-    Date.now() - 30 * 24 * 60 * 60 * 1000
-  ).toISOString();
-
-  const { data: messages, error } = await supabaseClient
-    .from('chat_messages')
-    .select('id,user_id')
-    .neq('user_id', currentUser.id)
-    .gte('created_at', since);
-
-  if (error || !messages?.length) return;
-
-  const readAt = new Date().toISOString();
-
-  const rows = messages.map(message => ({
-    message_id: message.id,
-    user_id: currentUser.id,
-    user_name: getUsername(currentUser) || 'User',
-    read_at: readAt
-  }));
-
-  await supabaseClient
-    .from('chat_message_reads')
-    .upsert(rows, {
-      onConflict: 'message_id,user_id'
-    });
+  const user = currentUser?.id, opening = communityChatOpenSequence;
+  const active = () => currentUser?.id === user && communityChatOpen && opening === communityChatOpenSequence;
+  if (!user || !active()) return;
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const name = getUsername(currentUser) || 'User';
+  for (let start = 0;; start += 500) {
+    const {data, error} = await supabaseClient.from('chat_messages').select('id,user_id')
+      .neq('user_id', user).gte('created_at', since).order('id').range(start, start + 499);
+    if (error || !active() || !data?.length) return;
+    const readAt = new Date().toISOString();
+    const result = await supabaseClient.from('chat_message_reads').upsert(
+      data.map(message => ({message_id: message.id, user_id: user, user_name: name, read_at: readAt})),
+      {onConflict: 'message_id,user_id'}
+    );
+    if (result.error || !active() || data.length < 500) return;
+  }
 }
 
 async function refreshCommunityChatReadReceipts() {
@@ -922,6 +1073,8 @@ function subscribeCommunityChat() {
         table: 'chat_messages'
       },
       async payload => {
+        const user = currentUser?.id;
+        if (!user) return;
         const message = payload.new;
 
         const { data: senderProfile } = await supabaseClient
@@ -930,6 +1083,7 @@ function subscribeCommunityChat() {
           .eq('user_id', message.user_id)
           .maybeSingle();
 
+        if (currentUser?.id !== user) return;
         message.sender_avatar_url =
           senderProfile?.avatar_url || null;
 

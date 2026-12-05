@@ -10,6 +10,7 @@
 // ============================================================
 
 let privateChatOpen = false;
+let privateChatOpenSequence = 0;
 let privateChatConversationId = null;
 let privateChatSelectedUser = null;
 
@@ -384,6 +385,10 @@ async function openPrivateChatWithUser(
     return;
   }
 
+  const openingUser = currentUser.id;
+  const opening = ++privateChatOpenSequence;
+  const active = () => currentUser?.id === openingUser && opening === privateChatOpenSequence;
+  CFAChatHistory.invalidate('private');
   createPrivateChatPage();
 
   const {
@@ -397,6 +402,8 @@ async function openPrivateChatWithUser(
           user.user_id
       }
     );
+
+  if (!active()) return;
 
   if (
     error ||
@@ -428,13 +435,13 @@ history.pushState(
   '',
   location.href
 );
-await supabaseClient
+void supabaseClient
   .from('user_profiles')
   .update({
     presence_status: 'online',
     last_active_at: new Date().toISOString()
   })
-  .eq('user_id', currentUser.id);
+  .eq('user_id', openingUser).then(() => {}, () => {});
 
   if (
     typeof hidePages ===
@@ -478,15 +485,14 @@ await supabaseClient
 
   setPrivateChatLanguage();
 
-  await loadPrivateChatMessages();
-
-await markPrivateChatRead();
-
-await refreshPrivateMessageNotifications();
-
-subscribePrivateChat();
-subscribePrivateChatReads();
-subscribePrivateConversationEvents();
+  // Subscribe before the history request so messages arriving during loading are kept.
+  subscribePrivateChat();
+  subscribePrivateChatReads();
+  subscribePrivateConversationEvents();
+  const loaded = await loadPrivateChatMessages();
+  if (!active() || !privateChatOpen || !loaded) return;
+  void markPrivateChatRead().catch(() => {});
+  void refreshPrivateMessageNotifications().catch(() => {});
 }
 
 
@@ -510,6 +516,10 @@ async function openPrivateChatConversation(
     return;
   }
 
+  const openingUser = currentUser.id;
+  const opening = ++privateChatOpenSequence;
+  const active = () => currentUser?.id === openingUser && opening === privateChatOpenSequence;
+  CFAChatHistory.invalidate('private');
   createPrivateChatPage();
 
   privateChatConversationId =
@@ -528,7 +538,7 @@ history.pushState(
   '',
   location.href
 );
-  await supabaseClient
+  void supabaseClient
     .from('user_profiles')
     .update({
       presence_status: 'online',
@@ -537,8 +547,8 @@ history.pushState(
     })
     .eq(
       'user_id',
-      currentUser.id
-    );
+      openingUser
+    ).then(() => {}, () => {});
 
   if (
     typeof hidePages ===
@@ -582,14 +592,16 @@ history.pushState(
 
   setPrivateChatLanguage();
 
-  await loadPrivateChatMessages();
-  await markPrivateChatRead();
-  await refreshPrivateMessageNotifications();
-
+  // Subscribe before the history request so messages arriving during loading are kept.
   subscribePrivateChat();
   subscribePrivateChatReads();
   subscribePrivateConversationEvents();
+  const loaded = await loadPrivateChatMessages();
+  if (!active() || !privateChatOpen || !loaded) return;
+  void markPrivateChatRead().catch(() => {});
+  void refreshPrivateMessageNotifications().catch(() => {});
 }
+
 
 window.openPrivateChatConversation =
   openPrivateChatConversation;
@@ -743,87 +755,7 @@ function startPrivateChatPresenceRealtime() {
 // ============================================================
 
 async function loadPrivateChatMessages() {
-  const box =
-    document.getElementById(
-      'privateChatMessages'
-    );
-
-  if (
-    !box ||
-    !privateChatConversationId
-  ) {
-    return;
-  }
-
-  box.innerHTML =
-    '<div class="loading">' +
-    T(
-      'Načítavam správy...',
-      'Loading messages...'
-    ) +
-    '</div>';
-
-  const {
-    data,
-    error
-  } =
-    await supabaseClient
-      .from(
-        'private_messages'
-      )
-      .select('*')
-      .eq(
-        'conversation_id',
-        privateChatConversationId
-      )
-      .order(
-        'created_at',
-        {
-          ascending: true
-        }
-      );
-
-  box.innerHTML =
-    '';
-
-  if (error) {
-    box.innerHTML =
-      '<div class="loading">' +
-      T(
-        'Správy sa nepodarilo načítať.',
-        'Messages could not be loaded.'
-      ) +
-      '</div>';
-
-    return;
-  }
-
-  for (
-  const message
-  of data || []
-) {
-  const { data: senderProfile } =
-    await supabaseClient
-      .from('user_profiles')
-      .select('display_name,avatar_url')
-      .eq('user_id', message.sender_id)
-      .maybeSingle();
-
-  message.sender_name =
-    senderProfile?.display_name ||
-    T(
-      'Používateľ',
-      'User'
-    );
-message.sender_avatar_url =
-  senderProfile?.avatar_url || null;
-  await renderPrivateChatMessage(
-    message
-  );
-}
-  await loadPrivateConversationEvents();
-
-  scrollPrivateChatToBottom();
+  return CFAChatHistory.load('private');
 }
 
 
@@ -832,7 +764,8 @@ message.sender_avatar_url =
 // ============================================================
 
 async function renderPrivateChatMessage(
-  message
+  message,
+  options = {}
 ) {
   const box =
     document.getElementById(
@@ -841,7 +774,10 @@ async function renderPrivateChatMessage(
 
   if (
     !box ||
-    !message?.id
+    !message?.id ||
+    !privateChatOpen ||
+    !currentUser ||
+    String(message.conversation_id) !== String(privateChatConversationId)
   ) {
     return;
   }
@@ -998,10 +934,10 @@ item.appendChild(senderHeader);
       holder
     );
 
-    await loadPrivateChatPhoto(
+    void loadPrivateChatPhoto(
       message.image_url,
       holder
-    );
+    ).catch(() => {});
   }
 
 
@@ -1109,10 +1045,10 @@ item.appendChild(senderHeader);
 
 
     window.CFASafety?.decorateMessage(item,{kind:'private',id:message.id,author:message.sender_id,name:message.sender_name,system:message.cfa_system_receipt});
-    if (mine) {
-    await updatePrivateChatReadReceipt(
+    if (mine && !options.skipReceipt) {
+    void updatePrivateChatReadReceipt(
       message
-    );
+    ).catch(() => {});
     }
 }
 
@@ -1744,43 +1680,19 @@ async function sendPrivateChatContent() {
 // ============================================================
 
 async function markPrivateChatRead() {
-  if (
-    !currentUser ||
-    !privateChatConversationId
-  ) {
-    return;
-  }
-
-  const { data: messages, error } =
-    await supabaseClient
-      .from('private_messages')
-      .select('id')
-      .eq(
-        'conversation_id',
-        privateChatConversationId
-      )
-      .neq(
-        'sender_id',
-        currentUser.id
-      );
-
-  if (error || !messages) {
-    return;
-  }
-
-  for (const message of messages) {
-    await supabaseClient
-      .from('private_message_reads')
-      .upsert(
-        {
-          message_id: message.id,
-          user_id: currentUser.id,
-          read_at: new Date().toISOString()
-        },
-        {
-          onConflict: 'message_id,user_id'
-        }
-      );
+  const user = currentUser?.id, conversation = privateChatConversationId, opening = privateChatOpenSequence;
+  const active = () => currentUser?.id === user && privateChatOpen && conversation === privateChatConversationId && opening === privateChatOpenSequence;
+  if (!user || !conversation || !active()) return;
+  for (let start = 0;; start += 500) {
+    const {data, error} = await supabaseClient.from('private_messages').select('id')
+      .eq('conversation_id', conversation).neq('sender_id', user).order('id').range(start, start + 499);
+    if (error || !active() || !data?.length) return;
+    const readAt = new Date().toISOString();
+    const result = await supabaseClient.from('private_message_reads').upsert(
+      data.map(message => ({message_id: message.id, user_id: user, read_at: readAt})),
+      {onConflict: 'message_id,user_id'}
+    );
+    if (result.error || !active() || data.length < 500) return;
   }
 }
 
@@ -1891,12 +1803,17 @@ async function updatePrivateChatReadReceipt(message) {
     return;
   }
 
+  const user = currentUser.id, conversation = privateChatConversationId, opening = privateChatOpenSequence;
+  const active = () => currentUser?.id === user && privateChatOpen && conversation === privateChatConversationId && opening === privateChatOpenSequence;
+
   const { data: reads, error } =
     await supabaseClient
       .from('private_message_reads')
       .select('user_id,read_at')
       .eq('message_id', message.id)
       .neq('user_id', currentUser.id);
+
+  if (!active()) return;
 
   if (error) {
     console.error(
@@ -1939,6 +1856,8 @@ async function updatePrivateChatReadReceipt(message) {
       .from('user_profiles')
       .select('user_id,display_name')
       .in('user_id', userIds);
+
+  if (!active()) return;
 
   if (
     usersError ||
@@ -1996,6 +1915,9 @@ function subscribePrivateChat() {
   const conversationId =
     privateChatConversationId;
 
+  const user = currentUser?.id, opening = privateChatOpenSequence;
+  const active = () => !!user && currentUser?.id === user && privateChatOpen && opening === privateChatOpenSequence && conversationId === privateChatConversationId;
+
   privateChatMessagesChannel =
     supabaseClient
       .channel(
@@ -2020,10 +1942,7 @@ function subscribePrivateChat() {
         },
 
         async payload => {
-          if (
-            conversationId !==
-            privateChatConversationId
-          ) {
+          if (!active()) {
             return;
           }
 
@@ -2040,6 +1959,8 @@ function subscribePrivateChat() {
       .eq('user_id', message.sender_id)
       .maybeSingle();
 
+  if (!active()) return;
+
   message.sender_name =
     senderProfile?.display_name ||
     T(
@@ -2052,7 +1973,9 @@ message.sender_avatar_url =
   message
 );
 
+if (!active()) return;
 requestAnimationFrame(() => {
+  if (!active()) return;
   const box =
     document.getElementById(
       'privateChatMessages'
@@ -2142,6 +2065,9 @@ function subscribePrivateChatReads() {
   const conversationId =
     privateChatConversationId;
 
+  const readerUser = currentUser.id, opening = privateChatOpenSequence;
+  const active = () => currentUser?.id === readerUser && privateChatOpen && opening === privateChatOpenSequence && conversationId === privateChatConversationId;
+
   privateChatReadsChannel =
     supabaseClient
       .channel(
@@ -2159,11 +2085,11 @@ function subscribePrivateChatReads() {
         },
         async payload => {
           if (
-            conversationId !==
+            !active() || conversationId !==
               privateChatConversationId ||
             !payload.new?.message_id ||
             payload.new.user_id ===
-              currentUser.id
+              currentUser?.id
           ) {
             return;
           }
@@ -2188,10 +2114,10 @@ function subscribePrivateChatReads() {
               .maybeSingle();
 
           if (
-            error ||
+            !active() || error ||
             !message ||
             message.sender_id !==
-              currentUser.id
+              currentUser?.id
           ) {
             return;
           }
@@ -2214,6 +2140,8 @@ async function loadPrivateConversationEvents() {
     return;
   }
 
+  const user = currentUser?.id, conversation = privateChatConversationId, opening = privateChatOpenSequence;
+  const active = () => currentUser?.id === user && privateChatOpen && conversation === privateChatConversationId && opening === privateChatOpenSequence;
   const {
     data,
     error
@@ -2225,7 +2153,7 @@ async function loadPrivateConversationEvents() {
       .select('*')
       .eq(
         'conversation_id',
-        privateChatConversationId
+        conversation
       )
       .order(
         'created_at',
@@ -2234,7 +2162,7 @@ async function loadPrivateConversationEvents() {
         }
       );
 
-  if (error) {
+  if (error || !active()) {
     return;
   }
 
@@ -2242,6 +2170,7 @@ async function loadPrivateConversationEvents() {
     const event
     of data || []
   ) {
+    if (!active()) return;
     await renderPrivateConversationEvent(
       event
     );
@@ -2256,6 +2185,9 @@ async function loadPrivateConversationEvents() {
 async function renderPrivateConversationEvent(
   event
 ) {
+  const user = currentUser?.id, conversation = privateChatConversationId, opening = privateChatOpenSequence;
+  const active = () => !!user && currentUser?.id === user && privateChatOpen && conversation === privateChatConversationId && opening === privateChatOpenSequence && String(event?.conversation_id) === String(conversation);
+  if (!active()) return;
   if (
     !event?.id ||
     event.event_type !==
@@ -2310,7 +2242,7 @@ async function renderPrivateConversationEvent(
       );
   }
 
-  if(document.getElementById('private-event-'+event.id))return;
+  if(!active() || document.getElementById('private-event-'+event.id))return;
 
   const box =
     document.getElementById(
@@ -3604,6 +3536,9 @@ async function closePrivateChat() {
   }
 
   privateChatOpen = false;
+  privateChatOpenSequence++;
+  CFAChatHistory.invalidate('private');
+  const closing = privateChatOpenSequence;
 
     if (currentUser) {
     await supabaseClient
@@ -3615,6 +3550,7 @@ async function closePrivateChat() {
       .eq('user_id', currentUser.id);
   }
 
+  if (closing !== privateChatOpenSequence) return;
   clearPrivateChatPendingPhoto();
 
   closePrivateMembersPanel();
@@ -4122,7 +4058,7 @@ function startPrivateInboxRealtime() {
           if (
             !message ||
             message.sender_id ===
-              currentUser.id
+              currentUser?.id
           ) {
             return;
           }
