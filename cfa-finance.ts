@@ -1,6 +1,6 @@
 // Owner-controlled production refunds and cancellation confirmations.
 // Refunds require an owner-authorised, immutable database cancellation job.
-import nodemailer from 'npm:nodemailer@9.1.1';
+import nodemailer from 'npm:nodemailer@10.6.3';
 const SITE='https://tatrycupcio.uk',UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const fail=(message:string):never=>{throw Error(message)};
 type Options={env:(name:string)=>string|undefined;fetch?:typeof fetch;transport?:()=>any};

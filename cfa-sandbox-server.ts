@@ -1,5 +1,5 @@
 // @ts-types="npm:@types/nodemailer@8.0.2"
-import nodemailer from 'npm:nodemailer@9.1.1';
+import nodemailer from 'npm:nodemailer@10.6.3';
 import { Buffer } from 'node:buffer';
 import postgres from 'npm:postgres@3.4.7';
 import { createTestTicket, createTestEmail, prepareBilling } from './cfa-sandbox-ticket.ts';

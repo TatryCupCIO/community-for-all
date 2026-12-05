@@ -1,4 +1,4 @@
-import nodemailer from 'npm:nodemailer@9.1.1';
+import nodemailer from 'npm:nodemailer@10.6.3';
 // Production hosted checkout. The database owns amount, inventory and payment state.
 const SITE='https://tatrycupcio.uk',API='https://connect.squareup.com',VERSION='2026-11-18';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i,ID=/^[A-Za-z0-9_-]{1,192}$/;

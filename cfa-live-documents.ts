@@ -1,5 +1,5 @@
 // Confirmed live zero-value bookings only. The database remains authoritative.
-import nodemailer from 'npm:nodemailer@9.1.1';
+import nodemailer from 'npm:nodemailer@10.6.3';
 import { Buffer } from 'node:buffer';
 import { createLiveTicket, createLiveEmail, prepareBilling } from './cfa-live-ticket.ts';
 const SITE='https://tatrycupcio.uk';
