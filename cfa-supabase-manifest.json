@@ -1,0 +1,8 @@
+{
+  "supabase": {
+    "version": "2.120.0",
+    "source": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0",
+    "sha384": "sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5",
+    "licence": "MIT"
+  }
+}

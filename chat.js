@@ -1275,3 +1275,17 @@ if (document.readyState === 'loading') {
 }
 
 // END COMMUNITY FOR ALL — CHAT.JS
+
+// Release community subscriptions on sign-out; normal sign-in startup recreates them.
+supabaseClient.auth.onAuthStateChange(event => {
+  if (event === 'SIGNED_OUT') {
+    clearPendingCommunityChatPhoto();
+    closeCommunityChatPhoto();
+    for (const channel of [communityChatChannel,communityChatReadsChannel]) {
+      if (channel) supabaseClient.removeChannel(channel);
+    }
+    communityChatChannel = communityChatReadsChannel = null;
+  } else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+    setTimeout(() => { if (currentUser) void startCommunityChatForLoggedUser().catch(() => {}); },0);
+  }
+});

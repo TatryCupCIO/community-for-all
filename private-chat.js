@@ -18,6 +18,7 @@ let privateChatMessagesChannel = null;
 let privateChatReadsChannel = null;
 let privateChatEventsChannel = null;
 let privateInboxChannel = null;
+let privateInboxUserId = null;
 let pendingPrivateChatPhoto = null;
 let pendingPrivateChatPreviewUrl = null;
 
@@ -3758,7 +3759,21 @@ function scrollPrivateChatToBottom() {
   );
 }
 
-async function refreshPrivateMessageNotifications() {
+let privateNotificationsGeneration = 0;
+let privateNotificationsRequest = null;
+function refreshPrivateMessageNotifications() {
+  const user = currentUser?.id, version = privateNotificationsGeneration;
+  if (!user) return Promise.resolve();
+  if (privateNotificationsRequest?.user === user && privateNotificationsRequest.version === version) return privateNotificationsRequest.promise;
+  const request = {user,version,promise:null};
+  request.promise = loadPrivateMessageNotifications(user,version).catch(() => {}).finally(() => {
+    if (privateNotificationsRequest === request) privateNotificationsRequest = null;
+  });
+  privateNotificationsRequest = request;
+  return request.promise;
+}
+async function loadPrivateMessageNotifications(noticeUser,noticeVersion) {
+  const active = () => currentUser?.id === noticeUser && noticeVersion === privateNotificationsGeneration;
   window.CFAQuickChat?.refresh();
   if (!currentUser) return;
 
@@ -3785,13 +3800,14 @@ async function refreshPrivateMessageNotifications() {
       .select('conversation_id')
       .eq(
         'user_id',
-        currentUser.id
+        noticeUser
       )
       .is(
         'left_at',
         null
       );
 
+  if (!active()) return;
   if (
     membershipError ||
     !memberships
@@ -3830,13 +3846,14 @@ async function refreshPrivateMessageNotifications() {
       )
       .neq(
         'sender_id',
-        currentUser.id
+        noticeUser
       )
       .order(
         'created_at',
         { ascending: false }
       );
 
+  if (!active()) return;
   if (
     messageError ||
     !messages
@@ -3865,17 +3882,18 @@ async function refreshPrivateMessageNotifications() {
         .select('message_id')
         .eq(
           'user_id',
-          currentUser.id
+          noticeUser
         )
         .in(
           'message_id',
           messageIds
         );
 
+    if (!active()) return;
     if (!readsError && reads) {
       readIds = new Set(
         reads.map(
-          item => item.message_id
+          item => String(item.message_id)
         )
       );
     }
@@ -3884,7 +3902,7 @@ async function refreshPrivateMessageNotifications() {
   const unread =
     messages.filter(
       message =>
-        !readIds.has(message.id)
+        !readIds.has(String(message.id))
     );
 
   const grouped = new Map();
@@ -3922,20 +3940,18 @@ async function refreshPrivateMessageNotifications() {
   }
 }
 
-list.innerHTML = '';
-
+const senders = new Map(), senderIds = [...new Set([...grouped.values()].map(item=>item.senderId))];
+for (let start=0;start<senderIds.length;start+=100) {
+  const {data,error} = await supabaseClient.from('user_profiles')
+    .select('user_id,display_name,avatar_url,presence_status,last_active_at').in('user_id',senderIds.slice(start,start+100));
+  if (!active()) return;
+  if (error) return;
+  for (const sender of data || []) senders.set(sender.user_id,sender);
+}
+if (!active()) return;
+const fragment = document.createDocumentFragment();
 for (const item of grouped.values()) {
-  const { data: sender } =
-    await supabaseClient
-      .from('user_profiles')
-      .select(
-        'user_id,display_name,avatar_url,presence_status,last_active_at'
-      )
-      .eq(
-        'user_id',
-        item.senderId
-      )
-      .maybeSingle();
+  const sender = senders.get(item.senderId);
 
   if (!sender) {
     continue;
@@ -3975,6 +3991,7 @@ for (const item of grouped.values()) {
 
   row.onclick =
     async () => {
+      if (!active()) return;
       const panel =
         document.getElementById(
           'notificationPanel'
@@ -3997,9 +4014,11 @@ for (const item of grouped.values()) {
       await refreshPrivateMessageNotifications();
     };
 
-  list.appendChild(row);
+  fragment.appendChild(row);
 }
 
+if (!active()) return;
+list.replaceChildren(fragment);
 badge.textContent =
   String(unread.length);
 
@@ -4029,20 +4048,20 @@ window.toggleNotificationsPanel =
 
 
 function startPrivateInboxRealtime() {
-  if (
-    !currentUser ||
-    privateInboxChannel
-  ) {
-    return;
-  }
+  const subscriptionUser = currentUser?.id;
+  if (!subscriptionUser) return;
+  if (privateInboxChannel && privateInboxUserId === subscriptionUser) return;
+  if (privateInboxChannel) supabaseClient.removeChannel(privateInboxChannel);
+  privateInboxUserId = subscriptionUser;
+  const active = () => currentUser?.id === subscriptionUser && privateInboxUserId === subscriptionUser;
 
-  refreshPrivateMessageNotifications();
+  void refreshPrivateMessageNotifications().catch(() => {});
 
   privateInboxChannel =
     supabaseClient
       .channel(
         'private-inbox-' +
-          currentUser.id
+          subscriptionUser
       )
       .on(
         'postgres_changes',
@@ -4056,7 +4075,7 @@ function startPrivateInboxRealtime() {
             payload.new;
 
           if (
-            !message ||
+            !active() || !message ||
             message.sender_id ===
               currentUser?.id
           ) {
@@ -4075,7 +4094,7 @@ function startPrivateInboxRealtime() {
               )
               .eq(
                 'user_id',
-                currentUser.id
+                subscriptionUser
               )
               .is(
                 'left_at',
@@ -4083,11 +4102,12 @@ function startPrivateInboxRealtime() {
               )
               .maybeSingle();
 
-          if (!membership) {
+          if (!active() || !membership) {
             return;
           }
 
           await refreshPrivateMessageNotifications();
+          if (!active()) return;
           window.CFAQuickChat?.incoming(message);
 
           if (
@@ -4206,3 +4226,24 @@ window.openPrivateNotification =
 // ============================================================
 // END COMMUNITY FOR ALL – PRIVATE-CHAT.JS
 // ============================================================
+
+// Release per-account realtime resources when authentication changes.
+supabaseClient.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') { privateNotificationsGeneration++; privateNotificationsRequest = null; }
+  if (event === 'SIGNED_OUT') {
+    document.getElementById('notificationList')?.replaceChildren();
+    const badge=document.getElementById('notificationBadge');if(badge){badge.textContent='0';badge.style.display='none';}
+    privateInboxUserId = null;
+    for (const channel of [privateInboxChannel, privateChatMessagesChannel, privateChatReadsChannel, privateChatEventsChannel, privateChatPresenceChannel]) {
+      if (channel) supabaseClient.removeChannel(channel);
+    }
+    privateInboxChannel = privateChatMessagesChannel = privateChatReadsChannel = privateChatEventsChannel = privateChatPresenceChannel = null;
+    clearPrivateChatPendingPhoto();
+    return;
+  }
+  if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(() => {
+    if (!currentUser) return;
+    if (!privateChatPresenceChannel) startPrivateChatPresenceRealtime();
+    startPrivateInboxRealtime();
+  }, 0);
+});

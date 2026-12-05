@@ -22,13 +22,24 @@
       const {data:members,error:me} = await supabaseClient.from('private_conversation_memberships').select('conversation_id,user_id').in('conversation_id',ids).is('left_at',null);
       if(me) return;
       const latest=new Map();
-      for(let start=0;;start+=1000) {
-        const {data,error:e}=await supabaseClient.from('private_messages').select('conversation_id,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+999);
-        if(e || user!==uid() || version!==sessionEpoch) return;
-        for(const m of data||[]) if(!latest.has(String(m.conversation_id))) latest.set(String(m.conversation_id),m);
-        if((data||[]).length<1000 || latest.size===ids.length) break;
-      }
-      if(user!==uid() || version!==sessionEpoch) return;
+      // Inspect one recent page, then query only the unresolved conversations.
+      // Quiet conversations no longer force a scan through every historical message.
+      const {data:page,error:pageError}=await supabaseClient.from('private_messages').select('conversation_id,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1000);
+      if(pageError || user!==uid() || version!==sessionEpoch)return;
+      for(const m of page||[])if(!latest.has(String(m.conversation_id)))latest.set(String(m.conversation_id),m);
+      const missing=[...new Set(ids.map(String))].filter(id=>!latest.has(id));
+      let next=0,failed=false;
+      const worker=async()=>{
+        while(next<missing.length && !failed){
+          if(user!==uid() || version!==sessionEpoch)return;
+          const id=missing[next++];
+          const {data,error}=await supabaseClient.from('private_messages').select('conversation_id,sender_id,created_at').eq('conversation_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1);
+          if(error){failed=true;return;}
+          if(data?.[0])latest.set(id,data[0]);
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(4,missing.length)},worker));
+      if(failed || user!==uid() || version!==sessionEpoch)return;
       recent.clear();
       for(const m of members||[]) {
         const last=latest.get(String(m.conversation_id));

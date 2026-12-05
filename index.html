@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TONpaOpyE10cv8N7mjKN5jxVtfcSdwhgwdeXCDJSEE0=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-kAOjV+Uhq89rQBnpEr0jaS/J12eliBhVrgJEom1IM/I=' 'sha256-jJdvVJ8QP9qxGqqBVBLzIx0z+HbRvZ2xJ7pF1OYQvOY=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-J/GnfdO14pwdsmtHh3nDfDJlcbwcGPf5Ximfn1iLpJw=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-XWpPD7+BgXK7Me338oiKX+uFdlDnS4iboFoRBwCCmQg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="design.css">
-  <meta charset="UTF-8">
   <meta
     name="viewport"
     content="width=980,viewport-fit=cover"
@@ -15,7 +16,7 @@
 
   <title>Community For All</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="cfa-supabase-vendor.js?v=2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5"></script>
 
   <style>
     * {
@@ -893,7 +894,7 @@
     <button
       class="donate-top-btn"
       id="donateTopBtn"
-      onclick="showDonate()"
+      data-cfa-static-action="0"
     >
       💗 Podporte nás
     </button>
@@ -903,7 +904,7 @@
 
     <button
       class="cart-top-btn"
-      onclick="showCartPage()"
+      data-cfa-static-action="1"
     >
       🛒
       <span
@@ -917,7 +918,7 @@
       <button
         class="user-btn"
         id="userTopBtn"
-        onclick="openUserArea()"
+        data-cfa-static-action="2"
       >
         👤 Prihlásiť sa
       </button>
@@ -928,7 +929,7 @@
           id="communityChatBtn"
           class="community-chat-btn"
           type="button"
-          onclick="openCommunityChat()"
+          data-cfa-static-action="3"
         >
           <span>💬 CHAT</span>
 
@@ -945,7 +946,7 @@
             id="notificationBellBtn"
             type="button"
             aria-label="Notifications"
-            onclick="toggleNotificationsPanel()"
+            data-cfa-static-action="4"
           >
             🔔
 
@@ -990,13 +991,13 @@
     <button
       class="lang-btn"
       id="skLangBtn"
-      onclick="setLanguage('sk')"
+      data-cfa-static-action="5"
     >SK</button>
 
     <button
       class="lang-btn"
       id="enLangBtn"
-      onclick="setLanguage('en')"
+      data-cfa-static-action="6"
     >EN</button>
   </div>
 
@@ -1004,14 +1005,14 @@
   <button
     class="menu-btn events"
     id="eventsBtn"
-    onclick="showEvents()"
+    data-cfa-static-action="7"
   >
     📅 Podujatia
   </button>
     <button
       class="menu-btn bookings"
       id="bookingsBtn"
-      onclick="showBookings()"
+      data-cfa-static-action="8"
     >
       🎟️ Moje rezervácie
     </button>
@@ -1019,7 +1020,7 @@
     <button
       class="menu-btn fatra"
       id="fatraBtn"
-      onclick="showFatra()"
+      data-cfa-static-action="9"
     >
       🛒 Fatra Potraviny Rugby – Objednávka
     </button>
@@ -1027,7 +1028,7 @@
     <button
       class="menu-btn face"
       id="faceBtn"
-      onclick="showFace()"
+      data-cfa-static-action="10"
     >
       🎨 Tinuška – Maľovanie na tvár
     </button>
@@ -1035,7 +1036,7 @@
     <button
       class="menu-btn about"
       id="aboutBtn"
-      onclick="showAbout()"
+      data-cfa-static-action="11"
     >
       ❤️ O nás
     </button>
@@ -1043,7 +1044,7 @@
     <button
       class="menu-btn contact"
       id="contactBtn"
-      onclick="showContact()"
+      data-cfa-static-action="12"
     >
       ✉️ Kontakt
     </button>
@@ -1053,7 +1054,7 @@
   <div class="page" id="eventsPage">
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="eventsTitle">📅 Podujatia</h2>
@@ -1075,7 +1076,7 @@
     <button
       class="back-btn"
       id="eventDetailBack"
-      onclick="showEvents()"
+      data-cfa-static-action="7"
     >← Podujatia</button>
 
     <div id="eventDetailContent"></div>
@@ -1084,7 +1085,7 @@
   <div class="page" id="cartPage">
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="cartTitle">🛒 Košík</h2>
@@ -1095,7 +1096,7 @@
   <div class="page" id="bookingsPage">
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="bookingsTitle">
@@ -1109,7 +1110,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="donateTitle">
@@ -1134,22 +1135,22 @@
 
         <button
           class="amount-btn"
-          onclick="chooseDonationAmount(5,this)"
+          data-cfa-static-action="14"
         >£5</button>
 
         <button
           class="amount-btn"
-          onclick="chooseDonationAmount(10,this)"
+          data-cfa-static-action="15"
         >£10</button>
 
         <button
           class="amount-btn"
-          onclick="chooseDonationAmount(20,this)"
+          data-cfa-static-action="16"
         >£20</button>
 
         <button
           class="amount-btn"
-          onclick="chooseDonationAmount(50,this)"
+          data-cfa-static-action="17"
         >£50</button>
 
       </div>
@@ -1181,7 +1182,7 @@
       <button
         class="submit-btn"
         id="donateSubmitBtn"
-        onclick="window.CFADonations?.begin()"
+        data-cfa-static-action="18"
       ></button>
 
       <div
@@ -1202,7 +1203,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="loginTitle"></h2>
@@ -1239,7 +1240,7 @@
         <button
           class="auth-link-btn"
           id="forgotPasswordBtn"
-          onclick="showForgotPassword()"
+          data-cfa-static-action="19"
         ></button>
 
         <br>
@@ -1247,7 +1248,7 @@
         <button
           class="auth-link-btn"
           id="registerLinkBtn"
-          onclick="showRegister()"
+          data-cfa-static-action="20"
         ></button>
 
       </div>
@@ -1264,7 +1265,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="registerTitle"></h2>
@@ -1316,7 +1317,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="accountTitle"></h2>
@@ -1362,7 +1363,7 @@
         id="profileAvatarButton"
         type="button"
         class="secondary-btn"
-        onclick="document.getElementById('profileAvatarInput').click()"
+        data-cfa-static-action="21"
       >
         📷 Nahrať profilovú fotku
       </button>
@@ -1380,7 +1381,7 @@
       <button
         class="submit-btn"
         id="saveUsernameBtn"
-        onclick="saveUsername()"
+        data-cfa-static-action="22"
       ></button>
 
       <div
@@ -1391,7 +1392,7 @@
       <button
         class="submit-btn logout-btn"
         id="logoutBtn"
-        onclick="logoutUser()"
+        data-cfa-static-action="23"
       ></button>
 
     </div>
@@ -1402,7 +1403,7 @@
     <button
       class="back-btn"
       id="forgotBackBtn"
-      onclick="showLogin()"
+      data-cfa-static-action="24"
     >← Späť</button>
 
     <h2 id="forgotTitle"></h2>
@@ -1477,7 +1478,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="aboutTitle"></h2>
@@ -1493,7 +1494,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="contactTitle"></h2>
@@ -1534,7 +1535,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="fatraTitle"></h2>
@@ -1578,7 +1579,7 @@
 
     <button
       class="back-btn backText"
-      onclick="showHome()"
+      data-cfa-static-action="13"
     >← Späť</button>
 
     <h2 id="faceTitle"></h2>
@@ -1648,7 +1649,7 @@
     <button
       type="button"
       class="chat-back"
-      onclick="closeCommunityChat()"
+      data-cfa-static-action="25"
     >‹</button>
 
     <div class="chat-title">
@@ -1666,7 +1667,7 @@
         id="chatNotificationToggle"
         type="button"
         class="chat-toggle on"
-        onclick="toggleChatNotifications()"
+        data-cfa-static-action="26"
         aria-label="Notifications"
       >
         <span></span>
@@ -1709,7 +1710,7 @@
       type="button"
       id="chatSendBtn"
       class="chat-send-btn"
-      onclick="sendCommunityChatMessage()"
+      data-cfa-static-action="27"
     >
       ➤
     </button>
@@ -1719,6 +1720,7 @@
 
 <!-- ===== END COMMUNITY CHAT ===== -->
 
+<script src="cfa-dom-actions.js?v=20261205-quality-1"></script>
 <script>
 const SUPABASE_URL =
   'https://btkblcngijheanyhyiow.supabase.co';
@@ -2404,7 +2406,9 @@ function categoryTitle(c) {
   )[c] || c;
 }
 
+let cfaEventsLoadVersion = 0;
 async function showEvents() {
+  const loadingUser = currentUser?.id, version = ++cfaEventsLoadVersion;
 
   go('eventsPage');
 
@@ -2429,6 +2433,7 @@ async function showEvents() {
       )
       .order('start_date');
 
+  if (version !== cfaEventsLoadVersion || currentUser?.id !== loadingUser) return;
   el('eventsLoading').textContent = '';
 
   if (error) {
@@ -4584,6 +4589,7 @@ function startCountdowns() {
 
   const tick =
     () => {
+      if (document.hidden) return;
 
       document
         .querySelectorAll(
@@ -5817,8 +5823,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 </script>
 
+<script src="cfa-read-requests.js?v=20261205-quality-1"></script>
 <script src="extensions.js?v=20261204-reservations-noqr-2"></script>
-<script src="chat.js?v=20261205-chat-loading-1"></script>
+<script src="chat.js?v=20261205-quality-1"></script>
 
 <script>
 /* ===== PASSWORD SHOW / HIDE ===== */
@@ -6395,64 +6402,31 @@ function addPasswordEye(
   window.openPrivateUsers =
     openPrivateUsers;
 
+  let privateUsersLoadVersion = 0;
   async function loadPrivateUsers() {
-
-    const list =
-      document.getElementById(
-        'privateUsersList'
-      );
-
-    if (
-      !list ||
-      !currentUser
-    ) {
-      return;
+    const list = document.getElementById('privateUsersList');
+    const user = currentUser?.id, version = ++privateUsersLoadVersion;
+    const active = () => currentUser?.id === user && version === privateUsersLoadVersion;
+    if (!list || !user) return;
+    list.innerHTML = '<div class="loading"></div>';
+    list.firstChild.textContent = T('Načítavam používateľov...', 'Loading users...');
+    const users = [];
+    try {
+      for (let start = 0;; start += 1000) {
+        const {data, error} = await supabaseClient.from('user_profiles')
+          .select('user_id,display_name,avatar_url,presence_status,last_active_at')
+          .neq('user_id', user).order('display_name').order('user_id').range(start, start + 999);
+        if (!active()) return;
+        if (error) throw error;
+        users.push(...(data || []));
+        if ((data || []).length < 1000) break;
+      }
+      if (!active()) return;
+      window.privateUsers = users;
+      renderPrivateUsers();
+    } catch (_) {
+      if (active()) list.textContent = T('Používateľov sa nepodarilo načítať.', 'Users could not be loaded.');
     }
-
-    list.innerHTML =
-      `<div class="loading">${
-        currentLanguage === 'en'
-          ? 'Loading users...'
-          : 'Načítavam používateľov...'
-      }</div>`;
-
-    const {
-      data,
-      error
-    } =
-      await supabaseClient
-        .from('user_profiles')
-        .select(
-          'user_id,display_name,avatar_url,presence_status,last_active_at'
-        )
-        .neq(
-          'user_id',
-          currentUser.id
-        )
-        .order(
-          'display_name',
-          {
-            ascending: true
-          }
-        );
-
-    if (error) {
-
-      list.innerHTML =
-        `<div>${
-          currentLanguage ===
-            'en'
-            ? 'Users could not be loaded.'
-            : 'Používateľov sa nepodarilo načítať.'
-        }</div>`;
-
-      return;
-    }
-
-    window.privateUsers =
-      data || [];
-
-    renderPrivateUsers();
   }
 
   /*
@@ -6468,41 +6442,47 @@ function addPasswordEye(
   let privateUsersPresenceChannel =
     null;
 
+  let privateUsersPresenceTimer = null;
   function startPrivateUsersPresenceRealtime() {
-
-    if (
-      privateUsersPresenceChannel
-    ) {
-
-      supabaseClient
-        .removeChannel(
-          privateUsersPresenceChannel
-        );
-    }
-
-    privateUsersPresenceChannel =
-      supabaseClient
-        .channel(
-          'private-users-presence'
-        )
-        .on(
-          'postgres_changes',
-          {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'user_profiles'
-          },
-          async () => {
-
-            if (
-              currentUser
-            ) {
-              await loadPrivateUsers();
+    if (!currentUser || privateUsersPresenceChannel) return;
+    const owner = currentUser.id;
+    privateUsersPresenceChannel = supabaseClient.channel('private-users-presence')
+      .on('postgres_changes', {event:'UPDATE',schema:'public',table:'user_profiles'}, payload => {
+        if (currentUser?.id !== owner || !payload.new?.user_id) return;
+        const profile = window.privateUsers.find(p => p.user_id === payload.new.user_id);
+        const page = document.getElementById('privateUsersPage');
+        const visible = page && page.style.display !== 'none';
+        let changed = false;
+        if (profile) {
+          for (const key of ['display_name','avatar_url','presence_status','last_active_at']) {
+            if (Object.prototype.hasOwnProperty.call(payload.new,key)) {
+              if (key !== 'last_active_at' && profile[key] !== payload.new[key]) changed = true;
+              profile[key] = payload.new[key];
             }
           }
-        )
-        .subscribe();
+        }
+        if (!visible || (profile && !changed)) return;
+        clearTimeout(privateUsersPresenceTimer);
+        privateUsersPresenceTimer = setTimeout(() => {
+          if (currentUser?.id !== owner || page.style.display === 'none') return;
+          if (profile) renderPrivateUsers();
+          else void loadPrivateUsers();
+        }, 150);
+      }).subscribe();
   }
+  supabaseClient.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_OUT') {
+      privateUsersLoadVersion++;
+      clearTimeout(privateUsersPresenceTimer);
+      if (privateUsersPresenceChannel) supabaseClient.removeChannel(privateUsersPresenceChannel);
+      privateUsersPresenceChannel = null;
+      window.privateUsers = [];
+      document.getElementById('privateUsersList')?.replaceChildren();
+      const search=document.getElementById('privateUserSearch');if(search)search.value='';
+    } else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+      setTimeout(startPrivateUsersPresenceRealtime,0);
+    }
+  });
 
   let privateUsersLimit = 30, privateUsersLastQuery = "";
   function renderPrivateUsers() {
@@ -7948,6 +7928,7 @@ function addPasswordEye(
       return;
     }
 
+    const avatarUser = currentUser.id;
     const {
       data
     } =
@@ -7963,6 +7944,8 @@ function addPasswordEye(
           currentUser.id
         )
         .maybeSingle();
+
+    if (currentUser?.id !== avatarUser) return;
 
     const preview =
       document.getElementById(
@@ -7985,17 +7968,12 @@ function addPasswordEye(
         data?.avatar_url
       ) {
 
-        preview.innerHTML = `
-          <img
-            src="${data.avatar_url}"
-            alt=""
-            style="
-              width:100%;
-              height:100%;
-              object-fit:cover;
-            "
-          >
-        `;
+        const image = document.createElement('img');
+        image.src = data.avatar_url;
+        image.alt = '';
+        image.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        image.onerror = () => { preview.textContent = '👤'; };
+        preview.replaceChildren(image);
 
       } else {
 
@@ -8219,7 +8197,7 @@ function addPasswordEye(
 })();
 </script>
 
-<script src="private-chat.js?v=20261205-chat-loading-1"></script>
+<script src="private-chat.js?v=20261205-quality-1"></script>
 
 <script>
 /* ===== APP NAVIGATION ===== */
@@ -9432,7 +9410,7 @@ function cfaValidateChildAgeFields(row) {
 <script src="legal-documents.js?v=20261126-public-1"></script>
 <script src="legal-registration.js?v=20261122-legal-2"></script>
 <script src="registration-flow.js?v=20261205-confirm-1"></script>
-<script src="quick-chat.js?v=20261127-compact-chat"></script>
+<script src="quick-chat.js?v=20261205-quality-1"></script>
 <script src="square-check.js?v=20261126-check-1"></script>
 <script src="cfa-booking-sandbox.js?v=20261204-live-checkout-1"></script>
 <script src="cfa-safety-policy.js?v=20261127-safety-1"></script>
