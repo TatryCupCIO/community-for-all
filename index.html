@@ -1729,6 +1729,11 @@ const SUPABASE_PUBLISHABLE_KEY =
 const APP_URL =
   'https://tatrycupcio.uk/';
 
+// Capture only the callback type, never store authentication tokens.
+window.CFAEmailConfirmationReturn =
+  new URLSearchParams(location.hash.slice(1)).get('type') === 'signup' ||
+  new URLSearchParams(location.search).get('cfa-auth') === 'signup';
+
 const supabaseClient =
   window.supabase.createClient(
     SUPABASE_URL,
@@ -5787,58 +5792,29 @@ function setLanguage(lang) {
   }
 }
 
-supabaseClient.auth
-  .onAuthStateChange(
-    async (
-      event,
-      session
-    ) => {
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  if (event === 'PASSWORD_RECOVERY') showResetPassword();
+  const userId = currentUser?.id || null;
 
-      currentUser =
-        session?.user ||
-        null;
-
-      if (currentUser) {
-
-        await supabaseClient
-          .from('user_profiles')
-          .update({
-            presence_status:
-              'logged_in',
-
-            last_active_at:
-              new Date()
-                .toISOString()
-          })
-          .eq(
-            'user_id',
-            currentUser.id
-          );
-      }
-
-      updateUserButton();
-
-      if (currentUser) {
-        setTimeout(() => {
-          if (typeof saveAndroidFirebaseToken === 'function') {
-            saveAndroidFirebaseToken();
-          }
-        }, 0);
-      }
-
-      setTimeout(
-        refreshCartBadge,
-        0
-      );
-
-      if (
-        event ===
-        'PASSWORD_RECOVERY'
-      ) {
-        showResetPassword();
-      }
+  // Supabase requests must run outside the auth callback's lock.
+  setTimeout(async () => {
+    if ((currentUser?.id || null) !== userId) return;
+    updateUserButton();
+    refreshCartBadge();
+    if (!userId) return;
+    if (typeof saveAndroidFirebaseToken === 'function') {
+      saveAndroidFirebaseToken();
     }
-  );
+    try {
+      await supabaseClient.from('user_profiles').update({
+        presence_status: 'logged_in',
+        last_active_at: new Date().toISOString()
+      }).eq('user_id', userId);
+    } catch (_) { /* A presence failure must not block sign-in. */ }
+  }, 0);
+});
+
 </script>
 
 <script src="extensions.js?v=20261204-reservations-noqr-2"></script>
@@ -9455,6 +9431,7 @@ function cfaValidateChildAgeFields(row) {
 <script src="loyalty-treasure.js?v=20261126-rewards-1"></script>
 <script src="legal-documents.js?v=20261126-public-1"></script>
 <script src="legal-registration.js?v=20261122-legal-2"></script>
+<script src="registration-flow.js?v=20261205-confirm-1"></script>
 <script src="quick-chat.js?v=20261127-compact-chat"></script>
 <script src="square-check.js?v=20261126-check-1"></script>
 <script src="cfa-booking-sandbox.js?v=20261204-live-checkout-1"></script>
