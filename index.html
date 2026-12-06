@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TONpaOpyE10cv8N7mjKN5jxVtfcSdwhgwdeXCDJSEE0=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-kAOjV+Uhq89rQBnpEr0jaS/J12eliBhVrgJEom1IM/I=' 'sha256-jJdvVJ8QP9qxGqqBVBLzIx0z+HbRvZ2xJ7pF1OYQvOY=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-J/GnfdO14pwdsmtHh3nDfDJlcbwcGPf5Ximfn1iLpJw=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-XWpPD7+BgXK7Me338oiKX+uFdlDnS4iboFoRBwCCmQg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-jEMUDEAmqhGKPiP/Ls6HKTuKmlyGj/b/ALhND1C9ZOE=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-ZlY8QthvxH/RDeYL2MM8pc9KR7kNxUtNcjqf+ERXgPU=' 'sha256-jJdvVJ8QP9qxGqqBVBLzIx0z+HbRvZ2xJ7pF1OYQvOY=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-J/GnfdO14pwdsmtHh3nDfDJlcbwcGPf5Ximfn1iLpJw=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1735,6 +1735,38 @@ const APP_URL =
 window.CFAEmailConfirmationReturn =
   new URLSearchParams(location.hash.slice(1)).get('type') === 'signup' ||
   new URLSearchParams(location.search).get('cfa-auth') === 'signup';
+
+// Capture recovery intent before Supabase consumes and removes callback parameters.
+// Only flow metadata is stored; passwords and callback tokens are never copied.
+window.CFAPasswordRecovery = (function () {
+  const key = 'cfa.passwordRecovery';
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const requested = hash.get('type') === 'recovery' || query.get('type') === 'recovery' ||
+    query.get('cfa-auth') === 'recovery';
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) {}
+  const fresh = saved && typeof saved.userId === 'string' && Number.isFinite(saved.time) &&
+    Date.now() >= saved.time && Date.now() - saved.time < 3600000;
+  const state = { pending: requested || !!fresh, userId: requested ? null : fresh ? saved.userId : null };
+  function persist() {
+    try {
+      if (state.pending) sessionStorage.setItem('passwordRecoveryPending', 'true');
+      else sessionStorage.removeItem('passwordRecoveryPending');
+      if (state.pending && state.userId) sessionStorage.setItem(key, JSON.stringify({userId: state.userId, time: Date.now()}));
+      else sessionStorage.removeItem(key);
+    } catch (_) { /* Recovery must also work when browser storage is unavailable. */ }
+  }
+  state.mark = function (session) {
+    state.pending = true;
+    state.userId = session?.user?.id || null;
+    window.CFAEmailConfirmationReturn = false;
+    persist();
+  };
+  state.clear = function () { state.pending = false; state.userId = null; persist(); };
+  persist();
+  return state;
+})();
 
 const supabaseClient =
   window.supabase.createClient(
@@ -5800,7 +5832,10 @@ function setLanguage(lang) {
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   currentUser = session?.user || null;
-  if (event === 'PASSWORD_RECOVERY') showResetPassword();
+  if (event === 'PASSWORD_RECOVERY') {
+    window.CFAPasswordRecovery.mark(session);
+    showResetPassword();
+  }
   const userId = currentUser?.id || null;
 
   // Supabase requests must run outside the auth callback's lock.
@@ -5923,216 +5958,195 @@ function addPasswordEye(
 </script>
 
 <script>
-/* ===== PASSWORD RECOVERY URL FIX ===== */
-
+/* ===== PASSWORD RECOVERY: preserve the early auth event through startup ===== */
 (function () {
-
-  let recoveryLocked =
-    false;
-
+  'use strict';
+  const recovery = window.CFAPasswordRecovery;
+  const form = document.getElementById('resetForm');
+  const submit = document.getElementById('resetSubmitBtn');
+  if (!recovery || !form || !submit) return;
+  const first = document.getElementById('newPassword');
+  const second = document.getElementById('newPassword2');
+  first.autocomplete = second.autocomplete = 'new-password';
+  const originalShowHome = window.showHome;
+  const originalGo = window.go;
+  let busy = false, ready = false, generation = 0, outcome = null;
+  const help = document.createElement('p');
+  help.id = 'resetRecoveryHelp';
+  form.before(help);
+  const again = document.createElement('button');
+  again.id = 'resetRequestAgainBtn';
+  again.type = 'button';
+  again.className = 'secondary-btn';
+  again.hidden = true;
+  const cancel = document.createElement('button');
+  cancel.id = 'resetCancelBtn';
+  cancel.type = 'button';
+  cancel.className = 'secondary-btn';
+  document.getElementById('resetMessage').after(again, cancel);
+  function say(sk, en, type) {
+    outcome = {sk, en, type};
+    showMessage('resetMessage', T(sk, en), type);
+  }
+  function render() {
+    help.textContent = T(
+      'Tu si nastavíte nové heslo. Potom sa ním môžete prihlásiť aj v aplikácii Community For All.',
+      'Set your new password here. Then use it to sign in to the Community For All app.');
+    again.textContent = T('Vyžiadať nový odkaz', 'Request a new link');
+    cancel.textContent = T('Zrušiť obnovu hesla', 'Cancel password reset');
+    again.disabled = cancel.disabled = busy;
+    submit.disabled = recovery.pending ? busy || !ready : busy;
+    submit.textContent = busy ? T('Ukladám…', 'Saving…') : T('Uložiť nové heslo', 'Save New Password');
+    first.disabled = second.disabled = busy || (recovery.pending && !ready);
+    form.setAttribute('aria-busy', String(busy));
+    if (outcome) showMessage('resetMessage', T(outcome.sk, outcome.en), outcome.type);
+  }
   function openRecoveryScreen() {
-
-    recoveryLocked =
-      true;
-
-    if (
-      typeof hidePages ===
-      'function'
-    ) {
-      hidePages();
+    const page = document.getElementById('resetPage');
+    const wasVisible = page?.style.display === 'block';
+    originalGo.call(window, 'resetPage');
+    render();
+    if (!wasVisible && ready) first.focus();
+  }
+  function removeCallbackParameters() {
+    const url = new URL(location.href);
+    const query = url.searchParams;
+    if (query.get('cfa-auth') === 'recovery') query.delete('cfa-auth');
+    if (query.get('type') === 'recovery') query.delete('type');
+    // Remove only known auth parameters; unrelated navigation/checkout data stays.
+    for (const name of ['code','token','token_hash','access_token','refresh_token','expires_at','expires_in','token_type','error','error_code','error_description']) query.delete(name);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    if (hash.get('type') === 'recovery' || hash.has('access_token') || hash.has('refresh_token') || hash.has('error')) url.hash = '';
+    history.replaceState(history.state, document.title, url.pathname + url.search + url.hash);
+  }
+  function finishRecovery() {
+    generation++;
+    recovery.clear();
+    ready = false;
+    first.value = second.value = '';
+    removeCallbackParameters();
+    render();
+  }
+  async function syncSession() {
+    if (!recovery.pending || busy) return;
+    const gen = ++generation;
+    try {
+      const {data, error} = await supabaseClient.auth.getSession();
+      if (gen !== generation || !recovery.pending) return;
+      const userId = data?.session?.user?.id;
+      ready = !error && !!userId && userId === recovery.userId;
+      again.hidden = ready;
+      if (!ready) say(
+        'Odkaz je neplatný, vypršal alebo sa obnovu nepodarilo overiť. Vyžiadajte si nový odkaz a otvorte najnovší e-mail.',
+        'The link is invalid, has expired, or the reset could not be verified. Request a new link and open the newest email.', 'error');
+      else if (outcome?.type === 'error') { outcome = null; showMessage('resetMessage', '', 'info'); }
+    } catch (_) {
+      if (gen !== generation || !recovery.pending) return;
+      ready = false;
+      again.hidden = false;
+      say('Obnovu sa nepodarilo overiť. Skontrolujte pripojenie a skúste odkaz otvoriť znova.',
+        'The reset could not be verified. Check your connection and try opening the link again.', 'error');
     }
-
-    const resetPage =
-      document.getElementById(
-        'resetPage'
-      );
-
-    if (resetPage) {
-      resetPage.style.display =
-        'block';
-    }
-
-    document
-      .getElementById(
-        'newPassword'
-      )
-      ?.focus();
+    if (recovery.pending) openRecoveryScreen();
   }
-
-  supabaseClient.auth
-    .onAuthStateChange(
-      (
-        event,
-        session
-      ) => {
-
-        if (
-          event ===
-          'PASSWORD_RECOVERY'
-        ) {
-
-          sessionStorage
-            .setItem(
-              'passwordRecoveryPending',
-              'true'
-            );
-
-          currentUser =
-            session?.user ||
-            null;
-
-          openRecoveryScreen();
-        }
-      }
-    );
-
-  if (
-    location.hash.includes(
-      'type=recovery'
-    ) ||
-    location.search.includes(
-      'type=recovery'
-    )
-  ) {
-
-    sessionStorage
-      .setItem(
-        'passwordRecoveryPending',
-        'true'
-      );
-  }
-
-  if (
-    sessionStorage.getItem(
-      'passwordRecoveryPending'
-    ) ===
-    'true'
-  ) {
-    openRecoveryScreen();
-  }
-
-  const originalShowHome =
-    window.showHome;
-
-  window.showHome =
-    function () {
-
-      if (
-        recoveryLocked ||
-        sessionStorage.getItem(
-          'passwordRecoveryPending'
-        ) ===
-        'true'
-      ) {
-
-        openRecoveryScreen();
+  window.showHome = function () {
+    if (recovery.pending) return openRecoveryScreen();
+    return originalShowHome.apply(this, arguments);
+  };
+  window.go = function (id) {
+    if (recovery.pending && id !== 'resetPage') return openRecoveryScreen();
+    return originalGo.apply(this, arguments);
+  };
+  const oldLanguage = window.setLanguage;
+  window.setLanguage = function () {
+    const result = oldLanguage.apply(this, arguments);
+    render();
+    return result;
+  };
+  again.onclick = function () {
+    if (busy) return;
+    finishRecovery();
+    outcome = null;
+    showForgotPassword();
+    document.getElementById('forgotEmail')?.focus();
+  };
+  cancel.onclick = function () {
+    if (busy) return;
+    finishRecovery();
+    outcome = null;
+    window.showHome();
+  };
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      recovery.mark(session);
+      currentUser = session?.user || null;
+      ready = !!session?.user?.id;
+      outcome = null;
+      again.hidden = ready;
+      openRecoveryScreen();
+    } else if (event === 'SIGNED_OUT' && recovery.pending) {
+      finishRecovery();
+      outcome = null;
+    } else if (['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED'].includes(event) && recovery.pending) {
+      if (recovery.userId && session?.user?.id && session.user.id !== recovery.userId) {
+        generation++;
+        ready = false;
+        again.hidden = false;
+        say('Prihlásený účet sa zmenil. Vyžiadajte si nový odkaz na obnovu hesla.',
+          'The signed-in account has changed. Request a new password reset link.', 'error');
+        render();
         return;
       }
-
-      return originalShowHome
-        .apply(
-          this,
-          arguments
-        );
-    };
-
-  const resetForm =
-    document.getElementById(
-      'resetForm'
-    );
-
-  if (resetForm) {
-
-    resetForm.onsubmit =
-      async function (e) {
-
-        e.preventDefault();
-
-        const password =
-          document
-            .getElementById(
-              'newPassword'
-            )
-            ?.value ||
-          '';
-
-        const password2 =
-          document
-            .getElementById(
-              'newPassword2'
-            )
-            ?.value ||
-          '';
-
-        if (
-          password !==
-          password2
-        ) {
-
-          showMessage(
-            'resetMessage',
-            T(
-              'Heslá sa nezhodujú.',
-              'Passwords do not match.'
-            ),
-            'error'
-          );
-
-          return;
-        }
-
-        const {
-          error
-        } =
-          await supabaseClient.auth
-            .updateUser({
-              password
-            });
-
-        if (error) {
-
-          showMessage(
-            'resetMessage',
-            error.message,
-            'error'
-          );
-
-          return;
-        }
-
-        recoveryLocked =
-          false;
-
-        sessionStorage
-          .removeItem(
-            'passwordRecoveryPending'
-          );
-
-        history.replaceState(
-          {},
-          document.title,
-          location.pathname
-        );
-
-        showMessage(
-          'resetMessage',
-          T(
-            'Nové heslo bolo uložené.',
-            'Your new password has been saved.'
-          ),
-          'success'
-        );
-
-        setTimeout(
-          () => {
-            originalShowHome();
-          },
-          1200
-        );
-      };
-  }
-
+      setTimeout(syncSession, 0);
+    }
+  });
+  form.onsubmit = async function (event) {
+    event.preventDefault();
+    if (busy) return;
+    if (!first.value || first.value !== second.value) {
+      say('Vyplňte obe heslá rovnako.', 'Enter the same password in both fields.', 'error');
+      return;
+    }
+    busy = true;
+    const expectedUser = recovery.userId;
+    const pending = recovery.pending;
+    const gen = ++generation;
+    render();
+    try {
+      const {data, error: sessionError} = await supabaseClient.auth.getSession();
+      if (gen !== generation) return;
+      const userId = data?.session?.user?.id;
+      if (sessionError || !userId || (pending && (!expectedUser || expectedUser !== userId))) {
+        ready = false;
+        again.hidden = false;
+        say('Obnova hesla už nie je platná. Vyžiadajte si nový odkaz.',
+          'This password reset is no longer valid. Request a new link.', 'error');
+        return;
+      }
+      const {error} = await supabaseClient.auth.updateUser({password: first.value});
+      if (gen !== generation) return;
+      if (error) {
+        say(error.message || 'Heslo sa nepodarilo uložiť.', error.message || 'The password could not be saved.', 'error');
+        return;
+      }
+      finishRecovery();
+      again.hidden = true;
+      say('Nové heslo bolo uložené. V aplikácii sa teraz prihláste svojím e-mailom a novým heslom.',
+        'Your new password has been saved. Sign in to the app with your email and new password.', 'success');
+      // Keep confirmation visible; never hide the result with an automatic redirect.
+    } catch (_) {
+      if (gen === generation) say('Heslo sa nepodarilo uložiť. Skontrolujte pripojenie a skúste znova.',
+        'The password could not be saved. Check your connection and try again.', 'error');
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+  window.addEventListener('cfa-startup-ready', () => { if (recovery.pending) { openRecoveryScreen(); syncSession(); } });
+  if (recovery.pending) { openRecoveryScreen(); setTimeout(syncSession, 0); }
+  render();
 })();
+
 </script>
 
 <script>
@@ -8741,10 +8755,7 @@ window.CFAStartupComplete = false;
   */
 
   if (
-    sessionStorage.getItem(
-      'passwordRecoveryPending'
-    ) !==
-    'true'
+    !window.CFAPasswordRecovery?.pending
   ) {
 
     showHome();
