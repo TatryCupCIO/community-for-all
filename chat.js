@@ -213,7 +213,7 @@ async function openCommunityChat() {
   const opening = ++communityChatOpenSequence;
   const active = () => currentUser?.id === user && opening === communityChatOpenSequence && communityChatOpen;
 
-  if (!communityChatOpen) {
+  if (!communityChatOpen && !window.CFAChatDock?.managed) {
     history.pushState({ communityChat: true }, '', location.href);
   }
   communityChatOpen = true;
@@ -934,6 +934,7 @@ async function markCommunityChatSeen() {
 }
 
 async function refreshCommunityChatUnreadDot() {
+  const unreadOwner=currentUser?.id;
   const dot = document.getElementById('communityChatUnreadDot');
   if (!dot) return;
 
@@ -961,7 +962,9 @@ async function refreshCommunityChatUnreadDot() {
     .gt('created_at', lastSeen);
 
   if (error) return;
+  if(currentUser?.id!==unreadOwner)return;
   dot.style.display = count > 0 ? 'block' : 'none';
+  window.dispatchEvent(new CustomEvent('cfa-chat-unread',{detail:{kind:'community',userId:unreadOwner,count}}));
 }
 
 async function markAllCommunityChatMessagesRead() {
@@ -1088,6 +1091,7 @@ function subscribeCommunityChat() {
           senderProfile?.avatar_url || null;
 
         renderCommunityChatMessage(message);
+        if(!communityChatOpen){void refreshCommunityChatUnreadDot();void window.CFAChatDock?.incoming('community',message);}
 
         if (communityChatOpen) {
           scrollCommunityChatToBottom();

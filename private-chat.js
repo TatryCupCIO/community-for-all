@@ -428,7 +428,7 @@ async function openPrivateChatWithUser(
 
   privateChatOpen =
   true;
-history.pushState(
+if(!window.CFAChatDock?.managed) history.pushState(
   {
     privateChat: true,
     conversationId: privateChatConversationId
@@ -531,7 +531,7 @@ async function openPrivateChatConversation(
 
   privateChatOpen =
     true;
-history.pushState(
+if(!window.CFAChatDock?.managed) history.pushState(
   {
     privateChat: true,
     conversationId: privateChatConversationId
@@ -3828,6 +3828,7 @@ async function loadPrivateMessageNotifications(noticeUser,noticeVersion) {
     badge.textContent = '0';
     badge.style.display = 'none';
     list.innerHTML = '';
+    window.dispatchEvent(new CustomEvent('cfa-chat-unread',{detail:{kind:'private',count:0,userId:noticeUser}}));
     return;
   }
 
@@ -4026,6 +4027,7 @@ badge.style.display =
   unread.length > 0
     ? 'inline-block'
     : 'none';
+window.dispatchEvent(new CustomEvent('cfa-chat-unread',{detail:{kind:'private',userId:noticeUser,count:unread.length,latest:unread[0]?{type:'private',conversation_id:unread[0].conversation_id,sender_id:unread[0].sender_id,message_id:unread[0].id}:null}}));
 }
 
 window.toggleNotificationsPanel =

@@ -54,6 +54,7 @@
   function refresh(){clearTimeout(timer);timer=setTimeout(refreshNow,150);}
   function hide(){if(panel && active) drafts.set(String(active.conversation_id),panel.querySelector('textarea').value);generation++;panel?.remove();panel=null;active=null;}
   async function incoming(message) {
+    if(window.CFAChatDock){refresh();return window.CFAChatDock.incoming('private',message);}
     refresh();
     if(window.CFASafety?.unavailable(message.sender_id)&&!message.cfa_system_receipt)return;
     if(!uid() || message.sender_id===uid()) return;

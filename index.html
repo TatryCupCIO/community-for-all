@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-jEMUDEAmqhGKPiP/Ls6HKTuKmlyGj/b/ALhND1C9ZOE=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-ZlY8QthvxH/RDeYL2MM8pc9KR7kNxUtNcjqf+ERXgPU=' 'sha256-jJdvVJ8QP9qxGqqBVBLzIx0z+HbRvZ2xJ7pF1OYQvOY=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-J/GnfdO14pwdsmtHh3nDfDJlcbwcGPf5Ximfn1iLpJw=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-M+WYC7E4XLi5zV6n8ctJuU5bqgk+7K7z1HAN3Qvp8/0=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-GV6zxDAN/8EXwp/cUF5B1e8ut0vOMpKkdtzYKrPaNe8=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="design.css">
   <meta
     name="viewport"
-    content="width=980,viewport-fit=cover"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
   >
   <meta name="theme-color" content="#f5f9fb">
 
@@ -881,6 +881,7 @@
 <link rel="stylesheet" href="loyalty-six.css?v=20261121-six-12">
 <link rel="stylesheet" href="photo-albums.css?v=20261122-album-rows-15">
 <link rel="stylesheet" href="legal-registration.css?v=20261122-legal-2">
+<link rel="stylesheet" href="cfa-interface.css?v=20261207-release13-1">
 </head>
 
 <body class="cfa-session-locked">
@@ -1210,21 +1211,27 @@
 
     <div class="card">
 
-      <form id="loginForm">
+      <form id="loginForm" autocomplete="on">
 
-        <label id="loginEmailLabel"></label>
+        <label id="loginEmailLabel" for="loginEmail"></label>
 
         <input
           type="email"
           id="loginEmail"
+          name="username"
+          autocomplete="username"
+          inputmode="email"
+          autocapitalize="none"
           required
         >
 
-        <label id="loginPasswordLabel"></label>
+        <label id="loginPasswordLabel" for="loginPassword"></label>
 
         <input
           type="password"
           id="loginPassword"
+          name="password"
+          autocomplete="current-password"
           required
         >
 
@@ -1448,6 +1455,8 @@
         <input
           type="password"
           id="newPassword"
+          name="new-password"
+          autocomplete="new-password"
           required
         >
 
@@ -1456,6 +1465,8 @@
         <input
           type="password"
           id="newPassword2"
+          name="confirm-new-password"
+          autocomplete="new-password"
           required
         >
 
@@ -4959,6 +4970,15 @@ async function loadPublicDonations(offset = 0) {
 
 /* ===== AUTH ===== */
 
+function cfaCommitPasswordAutofill() {
+  try {
+    if (typeof window.AndroidFirebase?.postMessage === 'function') {
+      window.AndroidFirebase.postMessage('commitAutofill');
+    }
+  } catch (_) { /* Optional password-manager UI must not block authentication. */ }
+}
+
+
 el('loginForm').onsubmit =
   async e => {
 
@@ -4994,6 +5014,7 @@ el('loginForm').onsubmit =
 
     currentUser =
       data.user;
+    cfaCommitPasswordAutofill();
 
     await updateUserButton();
     await refreshCartBadge();
@@ -5860,7 +5881,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 <script src="cfa-read-requests.js?v=20261205-quality-1"></script>
 <script src="extensions.js?v=20261204-reservations-noqr-2"></script>
-<script src="chat.js?v=20261205-quality-1"></script>
+<script src="chat.js?v=20261207-release13-1"></script>
 
 <script>
 /* ===== PASSWORD SHOW / HIDE ===== */
@@ -6129,10 +6150,14 @@ function addPasswordEye(
         say(error.message || 'Heslo sa nepodarilo uložiť.', error.message || 'The password could not be saved.', 'error');
         return;
       }
+      cfaCommitPasswordAutofill();
+      const inApp = typeof window.AndroidFirebase?.postMessage === 'function';
       finishRecovery();
       again.hidden = true;
-      say('Nové heslo bolo uložené. V aplikácii sa teraz prihláste svojím e-mailom a novým heslom.',
-        'Your new password has been saved. Sign in to the app with your email and new password.', 'success');
+      say(inApp ? 'Nové heslo bolo uložené. V aplikácii ste prihlásený/á. Môžete pokračovať tlačidlom Domov.'
+          : 'Nové heslo bolo uložené. V aplikácii sa teraz prihláste svojím e-mailom a novým heslom.',
+        inApp ? 'Your new password has been saved. You are signed in to the app. Select Home to continue.'
+          : 'Your new password has been saved. Sign in to the app with your email and new password.', 'success');
       // Keep confirmation visible; never hide the result with an automatic redirect.
     } catch (_) {
       if (gen === generation) say('Heslo sa nepodarilo uložiť. Skontrolujte pripojenie a skúste znova.',
@@ -6418,6 +6443,7 @@ function addPasswordEye(
 
   let privateUsersLoadVersion = 0;
   async function loadPrivateUsers() {
+    if(window.CFAChatDock)return window.CFAChatDock.loadDirectory();
     const list = document.getElementById('privateUsersList');
     const user = currentUser?.id, version = ++privateUsersLoadVersion;
     const active = () => currentUser?.id === user && version === privateUsersLoadVersion;
@@ -8211,7 +8237,7 @@ function addPasswordEye(
 })();
 </script>
 
-<script src="private-chat.js?v=20261205-quality-1"></script>
+<script src="private-chat.js?v=20261207-release13-1"></script>
 
 <script>
 /* ===== APP NAVIGATION ===== */
@@ -8297,6 +8323,7 @@ function addPasswordEye(
   }
 
   function pushView(view) {
+    if(view==='privateUsersPage'&&window.CFAChatDock?.managed)return;
 
     if (
       restoringHistory
@@ -9409,8 +9436,8 @@ function cfaValidateChildAgeFields(row) {
 <script src="event-photos.js?v=20261122-albums-13"></script>
 <script src="reservation-ui.js?v=20261127-checkout-1"></script>
 
-<script src="community-design.js?v=20261126-polish-1"></script>
-<script src="community-content.js?v=20261126-polish-1"></script>
+<script src="community-design.js?v=20261207-release13-1"></script>
+<script src="community-content.js?v=20261207-release13-1"></script>
 <script src="chat-experience.js?v=20261205-chat-loading-1"></script>
 <script src="photo-tools.js?v=20261122-albums-13"></script>
 <script src="notification-target.js?v=20261126-click-1"></script>
@@ -9421,7 +9448,7 @@ function cfaValidateChildAgeFields(row) {
 <script src="legal-documents.js?v=20261126-public-1"></script>
 <script src="legal-registration.js?v=20261122-legal-2"></script>
 <script src="registration-flow.js?v=20261205-confirm-1"></script>
-<script src="quick-chat.js?v=20261205-quality-1"></script>
+<script src="quick-chat.js?v=20261207-release13-1"></script>
 <script src="square-check.js?v=20261126-check-1"></script>
 <script src="cfa-booking-sandbox.js?v=20261204-live-checkout-1"></script>
 <script src="cfa-safety-policy.js?v=20261127-safety-1"></script>
@@ -9434,5 +9461,7 @@ function cfaValidateChildAgeFields(row) {
 <script src="cfa-donations.js?v=20261204-donation-status-2"></script>
 <script src="cfa-donation-history.js?v=20261204-history-1"></script>
 <script src="cfa-reservations.js?v=20261204-pdf-download-3"></script>
+<script src="cfa-direct-navigation.js?v=20261207-release13-1"></script>
+<script src="cfa-interface.js?v=20261207-release13-1"></script>
 </body>
   </html>
