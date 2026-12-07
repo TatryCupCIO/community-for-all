@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-M+WYC7E4XLi5zV6n8ctJuU5bqgk+7K7z1HAN3Qvp8/0=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-GV6zxDAN/8EXwp/cUF5B1e8ut0vOMpKkdtzYKrPaNe8=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-52o3i1DXtd5kfIQeRz4Lbn852I67kT53wAjDsP6kPvc=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-GV6zxDAN/8EXwp/cUF5B1e8ut0vOMpKkdtzYKrPaNe8=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -881,7 +881,7 @@
 <link rel="stylesheet" href="loyalty-six.css?v=20261121-six-12">
 <link rel="stylesheet" href="photo-albums.css?v=20261122-album-rows-15">
 <link rel="stylesheet" href="legal-registration.css?v=20261122-legal-2">
-<link rel="stylesheet" href="cfa-interface.css?v=20261207-release13-1">
+<link rel="stylesheet" href="cfa-interface.css?v=20261207-team-reset-2">
 </head>
 
 <body class="cfa-session-locked">
@@ -5175,7 +5175,7 @@ el('forgotForm').onsubmit =
             .trim(),
           {
             redirectTo:
-              APP_URL
+              APP_URL + '?cfa-auth=recovery'
           }
         );
 
