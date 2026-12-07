@@ -64,8 +64,8 @@ public class MainActivity extends Activity {
                 && uri.getPort() == -1;
     }
 
-    // Only a canonical reference can cross from an external browser into this WebView.
-    // No browser cookies, access tokens, payment result or role is accepted from a URL.
+    // Payment returns accept only a canonical reference, never auth tokens, results or roles.
+    // Recovery links use the separate strict HTTPS handler below; Supabase validates them.
     private String paymentReturnUrl(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
         Uri uri = intent.getData();
@@ -87,6 +87,92 @@ public class MainActivity extends Activity {
             if (id == null || !id.matches("(?i)^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$")) return null;
             return APP_URL + "?" + key + "=" + Uri.encode(id);
         } catch (RuntimeException ignored) { return null; }
+    }
+
+    // BEGIN CFA RECOVERY LINKS (pure Java; regression-tested without user tokens)
+    static final class RecoveryLinks {
+        private static java.util.Map<String, String> parameters(String raw) throws Exception {
+            java.util.Map<String, String> result = new java.util.LinkedHashMap<>();
+            if (raw == null || raw.isEmpty()) return result;
+            for (String pair : raw.split("&", -1)) {
+                if (pair.isEmpty()) continue;
+                String[] parts = pair.split("=", 2);
+                String key = java.net.URLDecoder.decode(parts[0], "UTF-8");
+                String value = parts.length == 2 ? java.net.URLDecoder.decode(parts[1], "UTF-8") : "";
+                if (result.containsKey(key) || key.length() > 80 || value.length() > 10000) return null;
+                result.put(key, value);
+                if (result.size() > 16) return null;
+            }
+            return result;
+        }
+
+        private static boolean only(java.util.Map<String, String> values, String... keys) {
+            java.util.Set<String> allowed = new java.util.HashSet<>(java.util.Arrays.asList(keys));
+            return allowed.containsAll(values.keySet());
+        }
+
+        static String from(String raw) {
+            if (raw == null || raw.length() > 20000) return null;
+            try {
+                java.net.URI uri = new java.net.URI(raw);
+                if (uri.isOpaque() || !"https".equalsIgnoreCase(uri.getScheme())
+                        || !"tatrycupcio.uk".equalsIgnoreCase(uri.getHost())
+                        || uri.getRawUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)
+                        || !("/".equals(uri.getRawPath()) || "".equals(uri.getRawPath()))) return null;
+                java.util.Map<String, String> query = parameters(uri.getRawQuery());
+                java.util.Map<String, String> fragment = parameters(uri.getRawFragment());
+                if (query == null || fragment == null
+                        || !only(query, "cfa-auth", "type", "code", "error", "error_code", "error_description")
+                        || !only(fragment, "type", "access_token", "refresh_token", "token_type", "expires_in", "expires_at", "error", "error_code", "error_description")) return null;
+                if (query.containsKey("cfa-auth") && !"recovery".equals(query.get("cfa-auth"))) return null;
+                if (query.containsKey("type") && !"recovery".equals(query.get("type"))) return null;
+                if (fragment.containsKey("type") && !"recovery".equals(fragment.get("type"))) return null;
+                boolean recovery = "recovery".equals(fragment.get("type"))
+                        || "recovery".equals(query.get("type")) || "recovery".equals(query.get("cfa-auth"));
+                if (!recovery) return null;
+                String access = fragment.get("access_token"), refresh = fragment.get("refresh_token");
+                String code = query.get("code");
+                boolean tokenPair = access != null && refresh != null
+                        && access.matches("^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$")
+                        && refresh.matches("^[A-Za-z0-9._~-]{1,4096}$");
+                boolean authCode = code != null && code.matches("^[A-Za-z0-9._~-]{1,4096}$");
+                boolean hasTokens = access != null || refresh != null;
+                boolean error = query.containsKey("error") || fragment.containsKey("error");
+                if (hasTokens && !tokenPair) return null;
+                if (tokenPair && authCode) return null;
+                if (error && (hasTokens || authCode)) return null;
+                if (fragment.containsKey("token_type") && !"bearer".equalsIgnoreCase(fragment.get("token_type"))) return null;
+                for (String key : new String[]{"expires_in", "expires_at"}) {
+                    if (fragment.containsKey(key) && !fragment.get(key).matches("^[0-9]{1,12}$")) return null;
+                }
+                // A marker-only URL can show the invalid-link/request-new-link UI, never authenticate.
+                // Supabase Auth, not this parser, validates credentials and establishes the session.
+                String rawQuery = uri.getRawQuery();
+                String suffix = rawQuery == null || rawQuery.isEmpty() ? "" : rawQuery + "&";
+                if (!query.containsKey("cfa-auth")) suffix += "cfa-auth=recovery";
+                else if (suffix.endsWith("&")) suffix = suffix.substring(0, suffix.length() - 1);
+                return "https://tatrycupcio.uk/?" + suffix
+                        + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment());
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+    }
+    // END CFA RECOVERY LINKS
+
+    private String authRecoveryUrl(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return null;
+        return RecoveryLinks.from(intent.getData().toString());
+    }
+
+    private void commitPasswordAutofill() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            android.view.autofill.AutofillManager manager = getSystemService(android.view.autofill.AutofillManager.class);
+            if (manager != null) manager.commit();
+        } catch (RuntimeException ignored) {
+            // Saving through the user's password manager is optional and must never block sign-in.
+        }
     }
 
     @Override
@@ -145,6 +231,9 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        if (Build.VERSION.SDK_INT >= 26) {
+            webView.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+        }
 
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
@@ -168,6 +257,11 @@ public class MainActivity extends Activity {
 
                         if (!TRUSTED_ORIGIN.equals(
                                 sourceOrigin.toString())) {
+                            return;
+                        }
+
+                        if ("commitAutofill".equals(message.getData())) {
+                            commitPasswordAutofill();
                             return;
                         }
 
@@ -273,8 +367,14 @@ public class MainActivity extends Activity {
         pendingNativeNotification = savedInstanceState == null ? null : savedInstanceState.getString("cfa_pending_notification");
         String initialNotification = savedInstanceState == null ? notificationPayload(getIntent()) : null;
         if (pendingNativeNotification == null) pendingNativeNotification = initialNotification;
+        String recoveryReturn = authRecoveryUrl(getIntent());
         String paymentReturn = paymentReturnUrl(getIntent());
-        String startUrl = paymentReturn != null ? paymentReturn
+        if (recoveryReturn != null) {
+            getIntent().setData(null); // Do not replay a one-use callback on Activity recreation.
+            pendingNativeNotification = null;
+        }
+        String startUrl = recoveryReturn != null ? recoveryReturn
+                : paymentReturn != null ? paymentReturn
                 : pendingNativeNotification == null ? APP_URL
                 : APP_URL + "#cfa_notice=" + Uri.encode(pendingNativeNotification);
         // The page consumes the cold-start hash after authentication is restored.
@@ -305,6 +405,14 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        String recoveryReturn = authRecoveryUrl(intent);
+        if (recoveryReturn != null && webView != null) {
+            intent.setData(null);
+            pendingNativeNotification = null;
+            notificationPageReady = false;
+            webView.loadUrl(recoveryReturn);
+            return;
+        }
         String paymentReturn = paymentReturnUrl(intent);
         if (paymentReturn != null && webView != null) {
             pendingNativeNotification = null;
