@@ -1046,6 +1046,7 @@ item.appendChild(senderHeader);
 
 
     window.CFASafety?.decorateMessage(item,{kind:'private',id:message.id,author:message.sender_id,name:message.sender_name,system:message.cfa_system_receipt});
+    window.CFAChatUX?.decorate('private',item,message);
     if (mine && !options.skipReceipt) {
     void updatePrivateChatReadReceipt(
       message
@@ -1062,6 +1063,7 @@ item.appendChild(senderHeader);
 async function sendPrivateChatText(
   text
 ) {
+  const cfaReply = window.CFAChatUX?.capture('private');
   if(window.CFASafety&&!await window.CFASafety.ensure('private'))return false;
   const sendingConversation=privateChatConversationId;
   const sendingUser=currentUser;
@@ -1082,6 +1084,7 @@ async function sendPrivateChatText(
         'private_messages'
       )
       .insert({
+      ...(cfaReply ? {reply_to_id:cfaReply.id} : {}),
         conversation_id:
           privateChatConversationId,
 
@@ -1116,6 +1119,7 @@ async function sendPrivateChatText(
     scrollPrivateChatToBottom();
   }
   window.CFAQuickChat?.refresh();
+  window.CFAChatUX?.sent('private',cfaReply);
   return true;
 }
 
@@ -1395,6 +1399,7 @@ async function compressPrivateChatPhoto(
 async function sendPrivateChatPhoto(
   file
 ) {
+  const cfaReply = window.CFAChatUX?.capture('private');
   if(window.CFASafety&&!await window.CFASafety.ensure('private'))return false;
   const sendingConversation=privateChatConversationId;
   const sendingUser=currentUser;
@@ -1482,6 +1487,7 @@ async function sendPrivateChatPhoto(
         'private_messages'
       )
       .insert({
+      ...(cfaReply ? {reply_to_id:cfaReply.id} : {}),
         conversation_id:
           sendingConversation,
 
@@ -1523,6 +1529,7 @@ async function sendPrivateChatPhoto(
     await renderPrivateChatMessage(sentMessage);
     scrollPrivateChatToBottom();
   }
+  window.CFAChatUX?.sent('private',cfaReply);
   return true;
 }
 

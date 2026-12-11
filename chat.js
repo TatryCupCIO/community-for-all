@@ -100,6 +100,8 @@ const CFAChatHistory = (() => {
       const people = await profiles(rows.map(m => kind === 'private' ? m.sender_id : m.user_id));
       if (!valid(state)) return false;
       if (initial) box.querySelectorAll('.loading').forEach(node => node.remove());
+      await window.CFAChatUX?.hydrate(kind,rows);
+      if (!valid(state)) return false;
       const existing = initial ? [] : [...box.children];
       const added = [];
       // Render text immediately; signed photo URLs and read receipts load separately.
@@ -486,6 +488,7 @@ function renderCommunityChatMessage(message) {
   }
 
   if (window.CFASafety && !window.CFASafety.decorateMessage(item,{kind:'community',id:message.id,author:message.user_id,name:message.user_name})) return;
+  window.CFAChatUX?.decorate('community',item,message);
   box.appendChild(item);
 }
 
@@ -511,12 +514,14 @@ function scrollCommunityChatToBottom() {
 }
 
 async function sendCommunityChatText(text) {
+  const cfaReply = window.CFAChatUX?.capture('community');
   if (!currentUser || !text) return false;
 
   const user=currentUser;
   const { data: sentMessage, error } = await supabaseClient
     .from('chat_messages')
     .insert({
+      ...(cfaReply ? {reply_to_id:cfaReply.id} : {}),
       user_id: currentUser.id,
       user_name: getUsername(currentUser) || 'User',
       message: text,
@@ -535,6 +540,7 @@ async function sendCommunityChatText(text) {
     renderCommunityChatMessage(sentMessage);
     scrollCommunityChatToBottom();
   }
+  window.CFAChatUX?.sent('community',cfaReply);
   return true;
 }
 
@@ -620,6 +626,7 @@ async function compressCommunityChatPhoto(file) {
 }
 
 async function sendCommunityChatPhoto(file) {
+  const cfaReply = window.CFAChatUX?.capture('community');
   if (!currentUser || !file) return false;
 
   if (!file.type || !file.type.startsWith('image/')) {
@@ -669,6 +676,7 @@ async function sendCommunityChatPhoto(file) {
   const { data: sentMessage, error: messageError } = await supabaseClient
     .from('chat_messages')
     .insert({
+      ...(cfaReply ? {reply_to_id:cfaReply.id} : {}),
       user_id: currentUser.id,
       user_name: getUsername(currentUser) || 'User',
       message: null,
@@ -689,6 +697,7 @@ async function sendCommunityChatPhoto(file) {
     renderCommunityChatMessage(sentMessage);
     scrollCommunityChatToBottom();
   }
+  window.CFAChatUX?.sent('community',cfaReply);
   return true;
 }
 
@@ -1142,6 +1151,7 @@ function subscribeCommunityChat() {
           'chat-message-' + id
         );
         if (item) item.remove();
+        window.CFAChatUX?.invalidate('community',id);
       }
     )
     .subscribe();

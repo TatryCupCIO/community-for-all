@@ -2,7 +2,7 @@
 <html lang="sk" class="cfa-booting">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TMcZ0Dj3x/ydBPgTbIjwXSok66sRKJCwY89xPUgC3Eo=' 'sha256-+jmoNkbVD9HLaFhW7uYa0A4pQnGxVclf9C50rFOxcXQ=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-zx+Pc6VSJ7S00NsUWZVVApcNmcbknGfyiZEt4GGjv6g=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TMcZ0Dj3x/ydBPgTbIjwXSok66sRKJCwY89xPUgC3Eo=' 'sha256-AD1o5d+xQwiMGaoxIhaGOnTi5RrcY9aohL1nHr0OCBI=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-k26bDVPSVBten/H7MWBp77kMHSTEKOACzPe5GML3xCA=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
 
   <title>Community For All</title>
 
+  <link rel="preload" as="script" href="cfa-startup.js?v=20261211-v14-1">
   <script src="cfa-supabase-vendor.js?v=2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5"></script>
 
   <style>
@@ -881,12 +882,12 @@
 <link rel="stylesheet" href="loyalty-six.css?v=20261121-six-12">
 <link rel="stylesheet" href="photo-albums.css?v=20261122-album-rows-15">
 <link rel="stylesheet" href="legal-registration.css?v=20261122-legal-2">
-<link rel="stylesheet" href="cfa-interface.css?v=20261207-team-reset-2">
+<link rel="stylesheet" href="cfa-interface.css?v=20261211-v14-work">
 <style id="cfaBootStyle">html.cfa-booting body>*:not(#cfaBoot):not(script):not(style):not(noscript){visibility:hidden!important}#cfaBoot{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;gap:16px;text-align:center;background:#fbfcf9;color:#193c43;padding:24px;font:16px/1.5 system-ui}#cfaBoot img{width:70px;height:70px;object-fit:contain;margin:auto}#cfaBoot h1{font-size:26px;margin:0}#cfaBoot p{font-size:14px;color:#657b7d;margin:0}#cfaBoot button{border:0;border-radius:22px;background:#087b7c;color:white;min-height:44px;padding:10px 20px;font:inherit}html:not(.cfa-booting) #cfaBoot{display:none!important}</style>
 <script>
 (()=>{'use strict';let timer;window.CFARenderReady=function(){clearTimeout(timer);requestAnimationFrame(()=>{document.documentElement.classList.remove('cfa-booting');document.getElementById('cfaBoot')?.remove();});};document.addEventListener('DOMContentLoaded',()=>{document.getElementById('cfaBootRetry')?.addEventListener('click',()=>location.reload());timer=setTimeout(()=>{if(!document.documentElement.classList.contains('cfa-booting'))return;document.getElementById('cfaBootStatus').textContent='Načítanie sa nepodarilo. Skúste znova. / Loading failed. Please try again.';document.getElementById('cfaBootRetry').hidden=false;},10000);},{once:true});})();
 </script>
-<link rel="stylesheet" href="cfa-chat-modern.css?v=20261207-chat-1">
+<link rel="stylesheet" href="cfa-chat-modern.css?v=20261211-v14-work">
 </head>
 
 <body class="cfa-session-locked">
@@ -5202,7 +5203,8 @@ el('forgotForm').onsubmit =
             .trim(),
           {
             redirectTo:
-              APP_URL + '?cfa-auth=recovery'
+              APP_URL + (typeof window.AndroidFirebase?.postMessage === 'function'
+                ? 'auth/recovery.html' : 'index.html?cfa-auth=recovery')
           }
         );
 
@@ -5908,7 +5910,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 <script src="cfa-read-requests.js?v=20261205-quality-1"></script>
 <script src="extensions.js?v=20261204-reservations-noqr-2"></script>
-<script src="chat.js?v=20261207-release13-1"></script>
+<script src="chat.js?v=20261211-v14-work"></script>
 
 <script>
 /* ===== PASSWORD SHOW / HIDE ===== */
@@ -6069,6 +6071,7 @@ function addPasswordEye(
     const url = new URL(location.href);
     const query = url.searchParams;
     if (query.get('cfa-auth') === 'recovery') query.delete('cfa-auth');
+    query.delete('cfa-native-entry');
     if (query.get('type') === 'recovery') query.delete('type');
     // Remove only known auth parameters; unrelated navigation/checkout data stays.
     for (const name of ['code','token','token_hash','access_token','refresh_token','expires_at','expires_in','token_type','error','error_code','error_description']) query.delete(name);
@@ -8303,7 +8306,7 @@ function addPasswordEye(
 })();
 </script>
 
-<script src="private-chat.js?v=20261207-release13-1"></script>
+<script src="private-chat.js?v=20261211-v14-work"></script>
 
 <script>
 /* ===== APP NAVIGATION ===== */
@@ -9502,32 +9505,6 @@ function cfaValidateChildAgeFields(row) {
 <script src="event-photos.js?v=20261122-albums-13"></script>
 <script src="reservation-ui.js?v=20261127-checkout-1"></script>
 
-<script src="community-design.js?v=20261207-release13-1"></script>
-<script src="community-content.js?v=20261207-release13-1"></script>
-<script src="chat-experience.js?v=20261205-chat-loading-1"></script>
-<script src="photo-tools.js?v=20261122-albums-13"></script>
-<script src="notification-target.js?v=20261126-click-1"></script>
-<script src="navigation-notifications.js?v=20261205-chat-loading-1"></script>
-<script src="header-accessibility.js?v=20261121-header-10"></script>
-<script src="cfa-rewards.js?v=20261126-rewards-audit-2"></script>
-<script src="loyalty-treasure.js?v=20261126-rewards-1"></script>
-<script src="legal-documents.js?v=20261126-public-1"></script>
-<script src="legal-registration.js?v=20261122-legal-2"></script>
-<script src="registration-flow.js?v=20261205-confirm-1"></script>
-<script src="quick-chat.js?v=20261207-release13-1"></script>
-<script src="square-check.js?v=20261126-check-1"></script>
-<script src="cfa-booking-sandbox.js?v=20261204-live-checkout-1"></script>
-<script src="cfa-safety-policy.js?v=20261127-safety-1"></script>
-<script src="cfa-safety.js?v=20261127-checkout-1"></script>
-<script src="cfa-chat-groups.js?v=20261127-groups-2"></script>
-<script src="cfa-checkout-improvements.js?v=20261127-checkout-1"></script>
-<script src="cfa-live-documents.js?v=20261204-pdf-download-3"></script>
-<script src="cfa-finance.js?v=20261204-reservations-noqr-2"></script>
-<script src="cfa-live-checkout.js?v=20261204-reservations-noqr-5"></script>
-<script src="cfa-donations.js?v=20261204-donation-status-2"></script>
-<script src="cfa-donation-history.js?v=20261204-history-1"></script>
-<script src="cfa-reservations.js?v=20261204-pdf-download-3"></script>
-<script src="cfa-direct-navigation.js?v=20261207-release13-1"></script>
-<script src="cfa-interface.js?v=20261211-release13-1"></script>
+<script src="cfa-startup.js?v=20261211-v14-1"></script>
 </body>
   </html>

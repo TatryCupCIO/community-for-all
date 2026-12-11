@@ -60,3 +60,15 @@ html.cfa-refined #cfaApprovedLayout #cfaApprovedHeader .cfa-brand-row{display:fl
 html.cfa-refined #homePage .hero .hero-photo{background-size:auto 175%!important;background-position:center 50%!important}
 
 html.cfa-refined :is(#cfaApprovedLayout #cfaTeam,dialog.cfa-content-overview[data-section="team"]) .cfa-team-member h3{white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important}
+
+/* Statistics only: readable cards without horizontal clipping on phones. */
+#cfaContentAdmin.cfa-statistics-view{box-sizing:border-box;width:min(1000px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:20px;font:16px/1.5 system-ui}
+#cfaContentAdmin.cfa-statistics-view h2{font-size:24px;margin:0}
+#cfaContentAdmin.cfa-statistics-view input{font-size:16px;min-width:0;max-width:100%}
+#cfaContentAdmin.cfa-statistics-view .cfa-content-stats{gap:12px;margin:18px 0}
+#cfaContentAdmin.cfa-statistics-view .cfa-content-stats article{min-width:0;box-sizing:border-box;padding:14px}
+#cfaContentAdmin.cfa-statistics-view .cfa-content-stats strong{font-size:30px;line-height:1.25;overflow-wrap:anywhere}
+#cfaContentAdmin.cfa-statistics-view .cfa-content-stats span{font-size:14px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#cfaContentAdmin.cfa-statistics-view p{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){#cfaContentAdmin.cfa-statistics-view{padding:16px}#cfaContentAdmin.cfa-statistics-view .cfa-content-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#cfaContentAdmin.cfa-statistics-view .cfa-content-stats strong{font-size:26px}}
+@media(max-width:300px){#cfaContentAdmin.cfa-statistics-view .cfa-content-stats{grid-template-columns:1fr}}
