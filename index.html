@@ -2,7 +2,7 @@
 <html lang="sk" class="cfa-booting">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TMcZ0Dj3x/ydBPgTbIjwXSok66sRKJCwY89xPUgC3Eo=' 'sha256-vAyUHon1EyYFIEDAIzLvsAy4VBUh8No/pKv43SC/WZY=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-GV6zxDAN/8EXwp/cUF5B1e8ut0vOMpKkdtzYKrPaNe8=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com 'sha256-TMcZ0Dj3x/ydBPgTbIjwXSok66sRKJCwY89xPUgC3Eo=' 'sha256-+jmoNkbVD9HLaFhW7uYa0A4pQnGxVclf9C50rFOxcXQ=' 'sha256-cPlHtiuiEANGjAt43Z2asdy12Fboiwklx0N8W+PSC4g=' 'sha256-v7A1x8jQ/PaVbmM9Fv//AG36Tm4EGye/JNKfixjHOLg=' 'sha256-OmH5NItTXgq6J91jeMUJdybZiXIJNP60tMUJPSmCl2o=' 'sha256-VOMBsSSwwWEODxariwm9E6FVv+rMYG+aSMbgV8OKlSw=' 'sha256-OYbidoLoZzLE+sI96QXV35A3cOJuzEGsvRdz9TNPLYI=' 'sha256-ueQn9hpU5G9mR4QnL8EP7L4sYlw9EBw+KjjqEqbHXgk=' 'sha256-xt7Zl/OFCNDUC3pubaXRxl9i+DbQbOnyVgvx89mtKTc=' 'sha256-LbkoUAV8WhcqWeQ4NlDUUqShwbyLBI2vd3SFEc9o2Bg=' 'sha256-4gvN+yPnkT3KQJJqQQAToxOENJpDc2znkj+isVYkx7A=' 'sha256-K4Nka68xEvsCKcFnAywzkd0qs8/gos0CM45cllXYClI=' 'sha256-CSc6FutMzL/MHF8HHsFo3Ftr3RvLGIYb4UnlaJQDthg=' 'sha256-jsVWv66tnA0iHoNfOlwF+Xb1DA1SiBijJpRKQMH+6Wo='; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https://btkblcngijheanyhyiow.supabase.co wss://btkblcngijheanyhyiow.supabase.co https://formspree.io https://*.googleapis.com https://www.gstatic.com; media-src 'self' https: data: blob:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io https://square.link https://checkout.square.site">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/app/src/main/res/drawable/tatry_cup_cio_512x512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2119,10 +2119,21 @@ function showAccount() {
 async function updateUserButton() {
   const button = el('userTopBtn');
   if (!button) return;
+  function renderRecovery() {
+    if (!window.CFAPasswordRecovery?.pending) return false;
+    button.replaceChildren();
+    button.textContent = T('Obnova hesla', 'Password recovery');
+    button.disabled = true;
+    button.removeAttribute('title');
+    button.setAttribute('aria-label', button.textContent);
+    return true;
+  }
+  if (renderRecovery()) return;
+  button.disabled = false;
   const user = currentUser;
   if (!user) { button.textContent = T('👤 Prihlásiť sa','👤 Sign in'); return; }
   function render(profile) {
-    if (currentUser?.id !== user.id) return;
+    if (renderRecovery() || currentUser?.id !== user.id) return;
     const name = getUsername(currentUser) || profile?.display_name?.trim() || currentUser.email || T('Používateľ','User');
     button.replaceChildren();
     if (profile?.avatar_url) {
@@ -6063,6 +6074,7 @@ function addPasswordEye(
     first.value = second.value = '';
     removeCallbackParameters();
     render();
+    void updateUserButton();
   }
   async function syncSession() {
     if (!recovery.pending || busy) return;
@@ -6100,19 +6112,37 @@ function addPasswordEye(
     render();
     return result;
   };
-  again.onclick = function () {
+  async function leaveRecovery(next) {
     if (busy) return;
-    finishRecovery();
-    outcome = null;
-    showForgotPassword();
-    document.getElementById('forgotEmail')?.focus();
-  };
-  cancel.onclick = function () {
-    if (busy) return;
-    finishRecovery();
-    outcome = null;
-    window.showHome();
-  };
+    busy = true;
+    render();
+    try {
+      // End this browser/WebView session only; other devices stay signed in.
+      const {error} = await supabaseClient.auth.signOut({scope: 'local'});
+      if (error) throw error;
+      currentUser = null;
+      activeCart = null;
+      finishRecovery();
+      outcome = null;
+      await updateUserButton();
+      // Let existing signed-out cleanup/navigation callbacks finish first.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (next === 'request') {
+        showForgotPassword();
+        document.getElementById('forgotEmail')?.focus();
+      } else {
+        showLogin();
+      }
+    } catch (_) {
+      say('Obnovu sa nepodarilo bezpečne ukončiť. Skontrolujte pripojenie a skúste znova.',
+        'Could not safely end password recovery. Check your connection and try again.', 'error');
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  again.onclick = function () { return leaveRecovery('request'); };
+  cancel.onclick = function () { return leaveRecovery('cancel'); };
   supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       recovery.mark(session);
