@@ -75,5 +75,5 @@ let queued=false;const observer=new MutationObserver(()=>{if(queued)return;queue
 const oldLanguage=window.setLanguage;window.setLanguage=function(){const value=oldLanguage.apply(this,arguments);labels();return value;};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++launch;++directoryVersion;++toastVersion;clearTimeout(directoryTimer);clearTimeout(toastTimer);toast.hidden=true;if(notificationPanel)notificationPanel.style.display='none';last.private=last.community=null;count('private',0);count('community',0);searches.forEach(s=>s.reset());background=null;backdrop.hidden=true;document.documentElement.classList.remove('cfa-dock-active');menuDialog?.close();}setTimeout(()=>{labels();syncPanel();},0);});
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&background&&!document.querySelector('dialog[open]')){event.preventDefault();closePanel();}});
-window.CFAInterface={navigate,icon,refresh:syncPanel};labels();syncPanel();
+window.CFAInterface={navigate,icon,refresh:syncPanel};labels();syncPanel();window.CFARenderReady?.();
 })();
