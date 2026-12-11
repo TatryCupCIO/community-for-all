@@ -1,1 +1,14 @@
-
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HAqTq1F/yPrRr4ozmmh0x0MYV5okr0pghLrCLXEgR0Y='; base-uri 'none'; form-action 'none'">
+<title>Obnova hesla | Community For All</title>
+</head>
+<body>
+<p id="state" role="status">Otváram obnovu hesla… / Opening password recovery…</p>
+<script>(()=>{'use strict';const here=new URL(location.href),hash=new URLSearchParams(here.hash.slice(1));if(hash.has('type')&&hash.get('type')!=='recovery'){document.getElementById('state').textContent='Tento odkaz nie je určený na obnovu hesla. / This is not a password recovery link.';return;}const target=new URL('/index.html',here.origin);target.searchParams.set('cfa-auth','recovery');for(const key of ['code','error','error_code','error_description'])if(here.searchParams.has(key))target.searchParams.set(key,here.searchParams.get(key));if(hash.has('access_token')&&hash.has('refresh_token')&&!hash.has('type'))hash.set('type','recovery');target.hash=hash.toString();location.replace(target.pathname+target.search+target.hash);})();</script>
+</body>
+</html>
