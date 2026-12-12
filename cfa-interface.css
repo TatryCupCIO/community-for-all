@@ -72,3 +72,19 @@ html.cfa-refined :is(#cfaApprovedLayout #cfaTeam,dialog.cfa-content-overview[dat
 #cfaContentAdmin.cfa-statistics-view p{font-size:14px;overflow-wrap:anywhere}
 @media(max-width:600px){#cfaContentAdmin.cfa-statistics-view{padding:16px}#cfaContentAdmin.cfa-statistics-view .cfa-content-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#cfaContentAdmin.cfa-statistics-view .cfa-content-stats strong{font-size:26px}}
 @media(max-width:300px){#cfaContentAdmin.cfa-statistics-view .cfa-content-stats{grid-template-columns:1fr}}
+
+/* Full-window chat workspace; existing dock controls retain unread routing. */
+html.cfa-refined.cfa-dock-active{--cfa-chat-tabs:calc(56px + env(safe-area-inset-top,0px))}
+html.cfa-refined.cfa-dock-active .cfa-chat-backdrop{position:fixed!important;inset:0!important;background:#fffefa!important;z-index:10019!important}
+html.cfa-refined.cfa-dock-active #chatPage,html.cfa-refined.cfa-dock-active #privateChatPage,html.cfa-refined.cfa-dock-active #privateUsersPage{left:0!important;right:0!important;top:calc(var(--cfa-chat-top,0px) + var(--cfa-chat-tabs))!important;bottom:auto!important;width:100%!important;max-width:100%!important;height:calc(var(--cfa-chat-height,100dvh) - var(--cfa-chat-tabs))!important;max-height:calc(var(--cfa-chat-height,100dvh) - var(--cfa-chat-tabs))!important;border:0!important;border-radius:0!important;box-shadow:none!important;box-sizing:border-box!important}
+html.cfa-refined.cfa-dock-active .cfa-floating-chats{display:flex;top:var(--cfa-chat-top,0px)!important;bottom:auto!important;left:0!important;right:0!important;height:var(--cfa-chat-tabs);box-sizing:border-box;padding:env(safe-area-inset-top,0px) 8px 0;gap:4px;background:#edf6f1;border-bottom:1px solid #dce7df;align-items:stretch}
+html.cfa-refined.cfa-dock-active .cfa-floating-button{flex:1;min-width:0;flex-direction:row;justify-content:center;gap:7px;padding:5px;color:#193c43;border-radius:0;font-size:14px}
+html.cfa-refined.cfa-dock-active .cfa-floating-button[aria-pressed=true]{background:#dceee8;box-shadow:inset 0 -3px #087b7c}
+html.cfa-refined.cfa-dock-active .cfa-floating-circle{width:30px;height:30px;box-shadow:none;background:transparent;color:#087b7c}
+html.cfa-refined.cfa-dock-active .cfa-floating-circle svg{width:23px;height:23px}
+html.cfa-refined.cfa-dock-active .cfa-floating-label{background:transparent;padding:0;font-size:13px;font-weight:600}
+html.cfa-refined.cfa-dock-active .cfa-floating-count{top:-6px;right:-7px;min-width:16px;padding:1px;border-width:2px;font-size:10px}
+html.cfa-refined.cfa-dock-active .cfa-chat-compose{flex:0 0 auto!important;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+html.cfa-refined.cfa-dock-active #chatMessages,html.cfa-refined.cfa-dock-active #privateChatMessages{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+html.cfa-refined.cfa-dock-active .cfa-chat-top{flex:0 0 auto!important}
+html.cfa-refined.cfa-dock-active .cfa-chat-toast{top:calc(var(--cfa-chat-top,0px) + var(--cfa-chat-tabs) + 8px);bottom:auto}
