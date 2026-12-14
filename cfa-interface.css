@@ -88,3 +88,13 @@ html.cfa-refined.cfa-dock-active .cfa-chat-compose{flex:0 0 auto!important;paddi
 html.cfa-refined.cfa-dock-active #chatMessages,html.cfa-refined.cfa-dock-active #privateChatMessages{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
 html.cfa-refined.cfa-dock-active .cfa-chat-top{flex:0 0 auto!important}
 html.cfa-refined.cfa-dock-active .cfa-chat-toast{top:calc(var(--cfa-chat-top,0px) + var(--cfa-chat-tabs) + 8px);bottom:auto}
+
+/* Album covers and compact photo grid in public content views. */
+.cfa-album-card .cfa-album-cover{display:block!important;overflow:hidden!important;width:100%!important}
+.cfa-album-card .cfa-album-cover .cfa-content-photo{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;aspect-ratio:4/3;margin:0!important}
+.cfa-album-card .cfa-album-cover img{width:100%!important;height:100%!important;object-fit:cover!important}
+.cfa-album-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.cfa-album-grid>button{display:block;min-width:0;padding:0;border:0;border-radius:9px;overflow:hidden;aspect-ratio:1;background:#edf6f1;cursor:pointer}
+.cfa-album-grid img{display:block;width:100%;height:100%;object-fit:cover}
+.cfa-album-view{box-sizing:border-box;max-width:95vw;max-height:90dvh;overflow:auto}
+@media(min-width:700px){.cfa-album-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
